@@ -21,6 +21,8 @@ The compact row starts with `LastCost: Crafted`, `LastCost: Vendor buy` or `Last
 
 Hold **Shift** to see the unit cost and the total cost for matching copies in your bags. The full character name is on the left and the date and time are on the right. When a market price is available, the final row shows profit in white. It ends with one green up-arrow for profit, red down-arrow for loss or gray `=` for break-even. With multiple matching copies, the marker follows the bag total.
 
+![Compact item tooltip](docs/images/tooltip.png) ![Expanded Shift item tooltip](docs/images/tooltip-shift.png)
+
 ## Selling items
 
 - **Blizzard and TradeSkillMaster sale forms** show cost per item and total profit for the selected quantity at your buyout. Manual posting in TradeSkillMaster counts sellable copies it identifies as the same item.
@@ -29,6 +31,12 @@ Hold **Shift** to see the unit cost and the total cost for matching copies in yo
 All three sale forms show profit amounts in white with a single marker at the end of the profit row. In Auctionator Selling, the marker follows the return percentage.
 
 Market markers appear on sale items in Auctionator and in TradeSkillMaster's bag list. Auctionator's **Cancelling** tab uses undercut scan results for checked auctions. Public listings stay unmarked.
+
+![Blizzard Sell tab](docs/images/blizzard-sell.png)
+
+![Auctionator Selling tab](docs/images/auctionator-selling.png)
+
+![TradeSkillMaster posting form](docs/images/tsm-selling.png)
 
 **Example from tests.** If a Bronze Bar costs 2s 48c to make, selling 14 at 3s 14c each earns **7s 4c** after materials and fees.
 
