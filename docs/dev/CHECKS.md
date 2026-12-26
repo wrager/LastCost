@@ -61,7 +61,7 @@ These checks are open. Use the same character and market for all four configurat
 - [ ] Craft two Iron Buckles from one Iron Bar with a known price. Each buckle should cost half the bar price, rounded up to a copper. Verify the same cost on a banker in the same market.
 - [ ] In Auctionator Selling, check the header beside Refresh with short and long item names. Try one item, two and Max. Expect unit cost and profit, totals for multiple items and a separate percentage for the selected quantity. Clear the buyout or count. Profit and percentage should disappear.
 - [ ] Open Auctionator Cancelling and check an active crafted auction. Compare the marker with the last market price, run an undercut scan and check the new minimum. Scroll and reopen the auction house. Watch for stale or duplicate markers. Avoid clicking rows as this can cancel an auction.
-- [ ] Restart WoW. Look for the anvil next to LastCost in the same category as Auctionator. Check the translated addon description, tooltip and sale form.
+- [ ] Restart WoW. Look for the silver coin with a gold paperclip next to LastCost in the same category as Auctionator. Check the translated addon description, tooltip and sale form.
 
 **Test data.** At a saved sword cost of 14s 50c, one sword loses 1c at a buyout of 15s 26c and breaks even at 15s 27c. At 15s 28c each, three swords earn 4c. Clearing the buyout hides the result. **Do not press Enter. It can post the auction.**
 
