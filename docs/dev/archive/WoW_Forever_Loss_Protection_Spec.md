@@ -1,6 +1,6 @@
 # Goblin Remembers 0.2.0
 
-Historical requirements for WoW Forever 1.60.1. See [LastCraftCost](../../Concept.md) for current behavior.
+Historical requirements for WoW Forever 1.60.1. See [LastCost](../../Concept.md) for current behavior.
 
 - Require Auctionator. Support Blizzard bags and optional Bagnon. Show profit, loss, break-even or missing data on bag slots without blocking clicks. Omit items with no record.
 - Show market price, batch cost, break-even price and profit per item in tooltips. Refresh on events.
