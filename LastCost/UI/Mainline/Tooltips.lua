@@ -149,22 +149,29 @@ local function compactCost(record, cost)
     return table.concat(parts, " ")
 end
 
-local function showRecord(tip, rows)
-    local record = ns.GetRecord(rows.itemID)
+local function showRecord(tip, block, allowExpand)
+    local record = ns.GetRecord(block.itemID)
     if not record then return 0 end
-    if #rows == 0 and tip:NumLines() > 0 and tip.AddLine then
-        tip:AddLine(" ")
-        rows.spacer = tip:GetLeftLine(tip:NumLines())
-    end
+    local rows = block.rows
     local cost = record.cost
     local source = ns.SourceLabel(record.source)
+    -- AddDoubleLine only appends at the bottom, so only the last block can expand.
+    if not allowExpand then
+        if #rows == 0 then return 0 end
+        writeRow(tip, rows, 1, source, compactCost(record, cost))
+        return 1
+    end
+    if #rows == 0 and tip:NumLines() > 0 and tip.AddLine then
+        tip:AddLine(" ")
+        block.spacer = tip:GetLeftLine(tip:NumLines())
+    end
     if not IsShiftKeyDown() then
         writeRow(tip, rows, 1, source, compactCost(record, cost))
         return 1
     end
 
-    local link = rows.itemLink or hoveredLink(tip, rows.itemID)
-    local total = bagTotal(rows.itemID, link)
+    local link = block.itemLink or hoveredLink(tip, block.itemID)
+    local total = bagTotal(block.itemID, link)
     local materials = total and total > 1 and cost * total
     writeRow(tip, rows, 1, source, amounts(money(cost), materials and money(materials), total))
     local count = 1
@@ -177,7 +184,7 @@ local function showRecord(tip, rows)
         detail.left:SetTextColor(r or 1, g or 1, b or 1)
         detail.right:SetTextColor(0.65, 0.65, 0.65)
     end
-    local quote = ns.QuoteAt(cost, ns.AuctionPrice(rows.itemID, link))
+    local quote = ns.QuoteAt(cost, ns.AuctionPrice(block.itemID, link))
     if not quote then return count end
 
     local profit, mark
@@ -188,14 +195,9 @@ local function showRecord(tip, rows)
     return count + 1
 end
 
-local function render(tip, rows)
-    local count = showRecord(tip, rows)
-    if rows.spacer then
-        rows.spacer:SetText(count > 0 and " " or "")
-        if count > 0 then rows.spacer:Show() else rows.spacer:Hide() end
-    end
-    -- Rebuilding the tooltip can remove manually added auction or mail details.
-    for index = count + 1, #rows do
+local function hideRows(block, from)
+    local rows = block.rows
+    for index = from, #rows do
         local row = rows[index]
         restoreFont(row)
         row.left:SetText("")
@@ -203,15 +205,54 @@ local function render(tip, rows)
         row.left:Hide()
         row.right:Hide()
     end
-    if #rows > 0 then tip:Show() end
+end
+
+local function render(tip, block, allowExpand)
+    local count = showRecord(tip, block, allowExpand)
+    if block.spacer then
+        block.spacer:SetText(count > 0 and " " or "")
+        if count > 0 then block.spacer:Show() else block.spacer:Hide() end
+    end
+    -- Rebuilding the tooltip can remove manually added auction or mail details.
+    hideRows(block, count + 1)
+    if #block.rows > 0 then tip:Show() end
+end
+
+local function hideBlocks(tip, state)
+    local shown = false
+    for _, block in ipairs(state.blocks) do
+        if block.spacer then
+            block.spacer:SetText("")
+            block.spacer:Hide()
+        end
+        hideRows(block, 1)
+        if #block.rows > 0 then shown = true end
+    end
+    if shown then tip:Show() end
+end
+
+local function primaryIdentity(tip)
+    local primary = ns.ReadableTable(tip:GetPrimaryTooltipData())
+    if not primary or not ns.IsReadable(primary.type) then return end
+    local kind = primary.type
+    if kind == nil then kind = Enum.TooltipDataType.Item end
+    local id
+    if kind == Enum.TooltipDataType.Item then
+        id = ns.ItemID(primary.id) or ns.LinkItemID(primary.hyperlink)
+    else
+        id = ns.Readable(primary.id)
+    end
+    if id then return kind, id, primary end
 end
 
 local function clearRows(tip)
-    local rows = windows[tip]
-    if rows then
-        for _, row in ipairs(rows) do restoreFont(row) end
+    local state = windows[tip]
+    if state then
+        for _, block in ipairs(state.blocks) do
+            for _, row in ipairs(block.rows) do restoreFont(row) end
+        end
     end
-    windows[tip] = {}
+    windows[tip] = { blocks = {} }
 end
 
 local function onItem(tip, data)
@@ -222,9 +263,31 @@ local function onItem(tip, data)
         tip:HookScript("OnTooltipCleared", clearRows)
         clearRows(tip)
     end
-    local rows = windows[tip]
-    rows.itemID, rows.itemLink = displayedItem(tip, data)
-    render(tip, rows)
+    local state = windows[tip]
+    if tip.GetPrimaryTooltipData then
+        local kind, id = primaryIdentity(tip)
+        if #state.blocks > 0 and (kind == nil or kind ~= state.primaryType or id ~= state.primaryID) then
+            hideBlocks(tip, state)
+            state.blocks = {}
+        end
+        state.primaryType, state.primaryID = kind, id
+    end
+    local itemID, itemLink = displayedItem(tip, data)
+    if not itemID then return end
+    local blocks = state.blocks
+    for index, block in ipairs(blocks) do
+        if block.itemID == itemID then
+            block.itemLink = itemLink
+            render(tip, block, index == #blocks)
+            return
+        end
+    end
+    if #blocks > 0 then
+        render(tip, blocks[#blocks], false)
+    end
+    local block = { itemID = itemID, itemLink = itemLink, rows = {} }
+    blocks[#blocks + 1] = block
+    render(tip, block, true)
 end
 
 function ns.AttachTooltips()
@@ -235,17 +298,28 @@ function ns.AttachTooltips()
 end
 
 function ns.RefreshTooltips()
-    for tip, rows in pairs(windows) do
-        if rows.itemID and not tip:IsForbidden() and ns.Readable(tip:IsShown()) then
+    for tip, state in pairs(windows) do
+        local blocks = state.blocks
+        if #blocks > 0 and not tip:IsForbidden() and ns.Readable(tip:IsShown()) then
+            local valid = true
             if tip.GetPrimaryTooltipData then
-                local data = ns.Readable(tip:GetPrimaryTooltipData())
-                if data then
-                    rows.itemID, rows.itemLink = displayedItem(tip, data)
-                else
-                    rows.itemID, rows.itemLink = nil, nil
+                local kind, id, primary = primaryIdentity(tip)
+                if kind == nil or kind ~= state.primaryType or id ~= state.primaryID then
+                    hideBlocks(tip, state)
+                    valid = false
+                elseif kind == Enum.TooltipDataType.Item then
+                    for _, block in ipairs(blocks) do
+                        if block.itemID == id then
+                            block.itemID, block.itemLink = displayedItem(tip, primary)
+                        end
+                    end
                 end
             end
-            render(tip, rows)
+            if valid then
+                for index, block in ipairs(blocks) do
+                    render(tip, block, index == #blocks)
+                end
+            end
         end
     end
 end

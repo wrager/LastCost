@@ -458,3 +458,69 @@ bars.data.hyperlink = bear
 assert(update() == 3 and bars:value(profit) == bearTotal)
 contents[0][2].hyperlink = nil
 assert(update() == 3 and bars:value(profit) == bearUnit, "Do not show a partial bag total")
+
+Enum.TooltipDataType.Spell = 1
+contents[0], contents[5] = {}, {}
+shifted = false
+ns.SaveRecord(101, 100000, "craft", now, "Smith")
+local spell = tooltip({ type = Enum.TooltipDataType.Spell, id = 9001 })
+spell:AddLine("Craft Item")
+onItem(spell, { type = Enum.TooltipDataType.Item, id = 101 })
+assert(spell:NumLines() == 3 and spell:visible() == 3)
+assert(spell:GetLeftLine(2).text == " ")
+checkHeader(spell, 3, "craft", "Smith " .. badge(0) .. " " .. amount(100000))
+shifted = true
+ns.RefreshTooltips()
+assert(spell:NumLines() == 5 and spell:visible() == 5)
+checkHeader(spell, 3, "craft", amount(100000))
+checkDetail(spell, 4, "Smith", made)
+checkProfit(spell, 5, unitEstimate(4500, 100000))
+shifted = false
+ns.RefreshTooltips()
+assert(spell:NumLines() == 5 and spell:visible() == 3 and not spell:value(profit))
+checkHeader(spell, 3, "craft", "Smith " .. badge(0) .. " " .. amount(100000))
+
+ns.SaveRecord(2841, 248, "auction", now, "Buyer")
+ns.SaveRecord(8211, 1000, "craft", now, "Tailor")
+prices[2841], prices[8211] = 314, 1200
+local pattern = tooltip({ type = Enum.TooltipDataType.Item, id = 2841 })
+pattern:AddLine("Pattern: Wild Leather Vest")
+onItem(pattern, pattern.data)
+pattern:AddLine("Wild Leather Vest")
+onItem(pattern, { type = Enum.TooltipDataType.Item, id = 8211 })
+assert(pattern:NumLines() == 6 and pattern:visible() == 6)
+assert(pattern:GetLeftLine(2).text == " " and pattern:GetLeftLine(5).text == " ")
+checkHeader(pattern, 3, "auction", "Buyer " .. badge(0) .. " " .. amount(248))
+assert(pattern:GetLeftLine(4).text == "Wild Leather Vest")
+checkHeader(pattern, 6, "craft", "Tailor " .. badge(0) .. " " .. amount(1000))
+
+shifted = true
+ns.RefreshTooltips()
+assert(pattern:NumLines() == 8 and pattern:visible() == 8)
+checkHeader(pattern, 3, "auction", "Buyer " .. badge(0) .. " " .. amount(248))
+assert(pattern:GetLeftLine(4).text == "Wild Leather Vest")
+checkHeader(pattern, 6, "craft", amount(1000))
+checkDetail(pattern, 7, "Tailor", made)
+checkProfit(pattern, 8, unitEstimate(140, 1000))
+
+shifted = false
+ns.RefreshTooltips()
+assert(pattern:NumLines() == 8 and pattern:visible() == 6 and not pattern:value(profit))
+checkHeader(pattern, 3, "auction", "Buyer " .. badge(0) .. " " .. amount(248))
+checkHeader(pattern, 6, "craft", "Tailor " .. badge(0) .. " " .. amount(1000))
+
+shifted = true
+local shiftedPattern = tooltip({ type = Enum.TooltipDataType.Item, id = 2841 })
+shiftedPattern:AddLine("Pattern: Wild Leather Vest")
+onItem(shiftedPattern, shiftedPattern.data)
+assert(shiftedPattern:NumLines() == 5 and shiftedPattern:visible() == 5)
+shiftedPattern:AddLine("Wild Leather Vest")
+onItem(shiftedPattern, { type = Enum.TooltipDataType.Item, id = 8211 })
+assert(shiftedPattern:NumLines() == 10 and shiftedPattern:visible() == 8)
+checkHeader(shiftedPattern, 3, "auction", "Buyer " .. badge(0) .. " " .. amount(248))
+assert(not shiftedPattern:GetLeftLine(4).shown and shiftedPattern:GetLeftLine(4).font == normalFont)
+assert(not shiftedPattern:GetLeftLine(5).shown)
+assert(shiftedPattern:GetLeftLine(6).text == "Wild Leather Vest" and shiftedPattern:GetLeftLine(7).text == " ")
+checkHeader(shiftedPattern, 8, "craft", amount(1000))
+checkDetail(shiftedPattern, 9, "Tailor", made)
+checkProfit(shiftedPattern, 10, unitEstimate(140, 1000))
