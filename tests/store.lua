@@ -32,50 +32,46 @@ LastCostDB = "corrupt"
 ns.InitStore()
 assert(LastCostDB.version == 1)
 local key, item = "3:Alpha Alliance", 2841
-local valid = { complete = true, cost = 248, date = time() * 1000, extra = "kept", crafter = "Old Smith", crafterClass = "WARRIOR" }
+local valid = { cost = 248, date = time() * 1000, extra = "kept", player = "Old Smith", class = "WARRIOR" }
 local market = {
     [item] = valid,
-    [1] = { complete = false, cost = 80 },
-    [2] = { cost = -10 },
-    [3] = { cost = 0 / 0 },
-    [4] = { cost = math.huge },
-    [5] = "bad",
-    [6] = {},
+    [1] = { cost = -10 },
+    [2] = { cost = 0 / 0 },
+    [3] = { cost = math.huge },
+    [4] = "bad",
+    [5] = {},
+    [6] = { cost = 11.5 },
+    ["2841"] = { cost = 100 },
+    [7] = { cost = 20, source = "unknown", player = {}, class = true },
+    [8] = { cost = 50, source = "vendor", player = "New Smith", class = "MAGE" },
+    [9] = { cost = 60, source = "auction", date = time(), player = "", class = "" },
 }
-local other = { [item] = { complete = true, cost = 10 } }
-market["2841"] = { cost = 100 }
-market[7] = { cost = 11.5 }
-market[8] = { cost = 20, source = "unknown", crafter = {}, crafterClass = true }
-market[9] = { cost = 50, source = "vendor", player = "New Smith", crafter = "Old Smith", class = "MAGE", crafterClass = "PRIEST" }
-market[10] = {
-    cost = 60, source = "auction", date = time(), player = "", crafter = "Other Smith", class = {}, crafterClass = "MAGE",
-}
+local other = { [item] = { cost = 10, source = "unknown" } }
 LastCostDB = { version = 0 / 0, [key] = market, other = other, metadata = "kept" }
 ns.OpenMarket(key)
 assert(LastCostDB.version == 1 and LastCostDB.metadata == "kept")
-assert(ns.batches == market and other[item].complete)
-for i = 1, 7 do assert(market[i] == nil) end
-assert(not market["2841"] and market[8].cost == 20 and market[8].source == "craft")
-assert(not market[8].player and not market[8].class and not market[8].crafter and not market[8].crafterClass)
-assert(market[9].source == "vendor" and market[9].player == "New Smith" and market[9].class == "MAGE")
-assert(market[10].source == "auction" and market[10].player == "Other Smith" and market[10].class == "MAGE")
-assert(market[10].date == time(), "Opening a market must preserve a valid purchase date")
-local vendor = market[9]
-ns.SaveRecord(9, 1.5)
-assert(ns.GetRecord(9) == vendor, "An invalid price must preserve the vendor record")
+assert(ns.batches == market and other[item].source == "unknown")
+for i = 1, 6 do assert(market[i] == nil) end
+assert(not market["2841"] and market[7].cost == 20 and market[7].source == "craft")
+assert(not market[7].player and not market[7].class)
+assert(market[8].source == "vendor" and market[8].player == "New Smith" and market[8].class == "MAGE")
+assert(market[9].source == "auction" and not market[9].player and not market[9].class)
+assert(market[9].date == time(), "Opening a market must preserve a valid purchase date")
+local vendor = market[8]
+ns.SaveRecord(8, 1.5)
+assert(ns.GetRecord(8) == vendor, "An invalid price must preserve the vendor record")
 local batch = ns.GetRecord(item)
 assert(batch == valid and batch.cost == 248 and batch.source == "craft" and batch.extra == "kept")
 assert(batch.date == nil, "Opening a market must discard an invalid date without losing the cost")
 assert(batch.player == "Old Smith" and batch.class == "WARRIOR")
-assert(not batch.complete and not batch.crafter and not batch.crafterClass)
 assert(not ns.AgeBadge(batch.date) and not ns.CraftDate(batch.date))
 ns.OpenMarket(key)
 assert(ns.batches == market and ns.GetRecord(item) == batch)
 ns.SaveRecord(item, nil)
-assert(market[item] == valid, "A missing price must preserve the migrated record")
+assert(market[item] == valid, "A missing price must preserve the saved record")
 ns.SaveRecord(item, 125, "vendor", time(), "Test Smith", "MAGE")
 batch = ns.GetRecord(item)
-assert(batch.cost == 125 and batch.source == "vendor" and batch.date == time() and batch.complete == nil)
+assert(batch.cost == 125 and batch.source == "vendor" and batch.date == time())
 assert(batch.player == "Test Smith" and batch.class == "MAGE")
 ns.SaveRecord(item, 130, "bad source", "bad timestamp", "", false)
 batch = ns.GetRecord(item)
@@ -86,7 +82,7 @@ assert(not ns.GetRecord(item) and ns.batches == nil and market[item] == batch)
 LastCostDB.version = 2
 ns.OpenMarket("other")
 assert(LastCostDB.version == 2 and LastCostDB.metadata == "kept")
-assert(ns.GetRecord(item).cost == 10 and market[item] == batch)
+assert(ns.GetRecord(item).cost == 10 and ns.GetRecord(item).source == "craft" and market[item] == batch)
 ns.SaveRecord(item, 100, "auction", time() * 1000)
 assert(ns.GetRecord(item).cost == 100 and ns.GetRecord(item).date == nil, "Purchase dates must be in seconds")
 ns.OpenMarket("version")

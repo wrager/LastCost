@@ -28,14 +28,11 @@ function ns.OpenMarket(market)
     local batches = LastCostDB[market]
     if batches == ns.batches then return end
     for key, batch in pairs(batches) do
-        if ns.ItemID(key) and type(batch) == "table" and batch.complete ~= false and ns.WholeCopper(batch.cost) then
+        if ns.ItemID(key) and type(batch) == "table" and ns.WholeCopper(batch.cost) then
             if not VALID_SOURCES[batch.source] then batch.source = "craft" end
             batch.date = recordDate(batch.date)
-            batch.player = name(batch.player) or name(batch.crafter)
-            batch.class = name(batch.class) or name(batch.crafterClass)
-            batch.complete = nil
-            batch.crafter = nil
-            batch.crafterClass = nil
+            batch.player = name(batch.player)
+            batch.class = name(batch.class)
         else
             batches[key] = nil
         end
