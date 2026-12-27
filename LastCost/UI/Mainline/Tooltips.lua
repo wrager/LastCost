@@ -45,7 +45,9 @@ local function bagTotal(itemID, link)
     local total = 0
     for bag = Enum.BagIndex.Backpack, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            if ns.ItemID(C_Container.GetContainerItemID(bag, slot)) == itemID then
+            local id = C_Container.GetContainerItemID(bag, slot)
+            if not ns.IsReadable(id) then return end
+            if id == itemID then
                 local count, slotLink = bagStack(bag, slot, itemID)
                 local other = bagVariant(itemID, slotLink)
                 if not count or not other then return end

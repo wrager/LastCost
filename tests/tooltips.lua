@@ -524,3 +524,13 @@ assert(shiftedPattern:GetLeftLine(6).text == "Wild Leather Vest" and shiftedPatt
 checkHeader(shiftedPattern, 8, "craft", amount(1000))
 checkDetail(shiftedPattern, 9, "Tailor", made)
 checkProfit(shiftedPattern, 10, unitEstimate(140, 1000))
+
+contents[0] = { {}, { itemID = 2841, stackCount = 14 }, { itemID = hidden, stackCount = 5 } }
+local secretBag = tooltip({ id = 2841 })
+onItem(secretBag, secretBag.data)
+checkHeader(secretBag, 1, "auction", amount(248))
+checkProfit(secretBag, 3, unitEstimate(50, 248))
+contents[0][3] = nil
+onItem(secretBag, secretBag.data)
+checkHeader(secretBag, 1, "auction", both(amount(248), "<3472>", 14))
+checkProfit(secretBag, 3, marked(both(estimate(50, 248), "+<704>", 14), "+"))
