@@ -101,7 +101,7 @@ assert(totalProfit.hidden and percent.hidden)
 local name = title.Text
 title.Text = nil
 form:UpdateSalesPrice(2000)
-assert(not ns.IsAdapterDegraded() and not profit.hidden and not percent.hidden)
+assert(not profit.hidden and not percent.hidden)
 title.Text = name
 form:UpdateSalesPrice(1076.5)
 assert(profit.hidden and not cost.hidden, "Buyouts must use whole copper")
@@ -170,7 +170,6 @@ for _, count in ipairs({ 0, secret }) do
     copper.itemCount, form.itemInfo.count = count, count
     view:UpdateGroupHeights()
     form:Update()
-    assert(not ns.IsAdapterDegraded(), "Unreadable counts must not pause the sale form")
     assert(list.hidden and equal.hidden and profit.hidden and cost.hidden)
 end
 copper.itemCount, form.itemInfo.count = 2, 2
@@ -269,15 +268,7 @@ title.Text:SetText(string.rep("W", 110))
 ns.RefreshSelling()
 assert(not profit.hidden and greenUp())
 assert(title.Text.width > 0 and not percent.hidden)
-form.TitleArea = nil
-local attempts = 0
-function form.Price:GetAmount()
-    attempts = attempts + 1
-    error("DOM layout changed")
-end
-form:Update()
-form:Update()
-assert(attempts == 1 and ns.IsAdapterDegraded())
-assert(cost.hidden and costLabel.hidden and profit.hidden and profitLabel.hidden, "A sale failure left the price visible")
+ns.AuctionatorAdapter.close()
+assert(cost.hidden and costLabel.hidden and profit.hidden and profitLabel.hidden)
 assert(totalCost.hidden and totalProfit.hidden and percent.hidden and title.Text.width == 0 and title.Text.wrapped)
-assert(list.hidden and equal.hidden, "A sale failure left a bag marker visible")
+assert(list.hidden and equal.hidden)

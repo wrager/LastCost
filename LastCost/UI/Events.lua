@@ -2,25 +2,12 @@ local _, ns = ...
 local frame = CreateFrame("Frame")
 local queued, loggedIn, inWorld, active, watchingAuctionator
 local auctionator, blizzard = ns.AuctionatorAdapter, ns.BlizzardAdapter
-local trippedAdapters = {}
-
-function ns.SafeCallAdapter(adapter, method, ...)
-    if trippedAdapters[adapter.name] or type(adapter[method]) ~= "function" then return end
-    local ok, result = pcall(adapter[method], ...)
-    if ok then return result end
-    trippedAdapters[adapter.name] = true
-    if adapter.close then pcall(adapter.close) end
-end
-
-function ns.IsAdapterDegraded()
-    return next(trippedAdapters) ~= nil
-end
 
 local function refresh()
     queued = nil
-    pcall(ns.RefreshTooltips)
-    if watchingAuctionator then ns.SafeCallAdapter(auctionator, "refresh") end
-    if ns.SafeCallAdapter(blizzard, "isAvailable") then ns.SafeCallAdapter(blizzard, "refresh") end
+    ns.RefreshTooltips()
+    if watchingAuctionator then auctionator.refresh() end
+    if blizzard.isAvailable() then blizzard.refresh() end
 end
 
 function ns.ScheduleRefresh()
@@ -37,11 +24,11 @@ local function connect()
         ns.AttachCrafts()
         ns.AttachMerchant()
         ns.AttachAuctionPurchases()
-        pcall(ns.AttachTooltips)
+        ns.AttachTooltips()
     end
-    if not watchingAuctionator and ns.SafeCallAdapter(auctionator, "isAvailable") then
+    if not watchingAuctionator and auctionator.isAvailable() then
         watchingAuctionator = true
-        ns.SafeCallAdapter(auctionator, "attach")
+        auctionator.attach()
     end
     if not inWorld then return end
     ns.OpenMarket(ns.MarketKey())
@@ -64,7 +51,7 @@ end
 function events.PLAYER_LOGIN()
     loggedIn = true
     ns.InitSettings()
-    pcall(ns.RegisterSettings)
+    ns.RegisterSettings()
     connect()
 end
 
@@ -83,7 +70,7 @@ function events.ADDON_LOADED(name)
 end
 
 function events.MODIFIER_STATE_CHANGED(key)
-    if key == "LSHIFT" or key == "RSHIFT" then pcall(ns.RefreshTooltips) end
+    if key == "LSHIFT" or key == "RSHIFT" then ns.RefreshTooltips() end
 end
 
 function events.ITEM_DATA_LOAD_RESULT(itemID, success)
@@ -92,8 +79,8 @@ end
 
 function events.AUCTION_HOUSE_CLOSED()
     purchases.AUCTION_HOUSE_CLOSED()
-    ns.SafeCallAdapter(blizzard, "close")
-    ns.SafeCallAdapter(auctionator, "close")
+    blizzard.close()
+    auctionator.close()
 end
 
 function events.BAG_UPDATE_DELAYED()

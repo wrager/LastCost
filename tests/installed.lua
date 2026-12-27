@@ -171,7 +171,6 @@ local function login()
     onEvent(nil, "PLAYER_LOGIN")
     onEvent(nil, "PLAYER_ENTERING_WORLD")
     tick()
-    assert(not ns.IsAdapterDegraded())
 end
 login()
 ns.SaveRecord(8211, 1000)

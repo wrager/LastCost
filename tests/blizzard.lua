@@ -124,13 +124,6 @@ item.visible, commodity.item = true, location(bronze)
 adapter.refresh()
 checkDisplay(item, 1450, "+<4>", 3, "auction")
 checkDisplay(commodity, 248)
-local calls = 0
-function commodity:GetItem()
-    calls = calls + 1
-    error("DOM layout changed")
-end
-commodity:UpdateTotalPrice()
-commodity:UpdateTotalPrice()
-assert(calls == 1 and ns.IsAdapterDegraded())
+adapter.close()
 checkDisplay(item)
 checkDisplay(commodity)

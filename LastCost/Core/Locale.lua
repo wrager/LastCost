@@ -9,7 +9,6 @@ local locales = {
         pricePriority = "Preferred price source",
         pricePriorityHint = "If the preferred addon has no price, LastCost checks the other one. Without Auctionator or TradeSkillMaster, LastCost still records vendor and auction purchases and shows saved costs. Craft cost recording and market quotes are disabled.",
         statusInactive = "Vendor and auction purchases are still recorded and saved costs are shown. Enable Auctionator or TradeSkillMaster to record craft costs and show market quotes.",
-        statusDegraded = "Auction window estimates were paused after an interface error. Reload the UI after updating your addons.",
         months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" },
     },
     ruRU = {
@@ -20,7 +19,6 @@ local locales = {
         pricePriority = "Приоритетный источник цен",
         pricePriorityHint = "Если выбранный аддон не знает цену предмета, LastCost запрашивает её у второго. Без Auctionator или TradeSkillMaster LastCost продолжает записывать покупки у торговцев и на аукционе и показывать сохранённые цены. Запись стоимости изготовления и показ рыночных цен отключены.",
         statusInactive = "Покупки у торговцев и на аукционе по-прежнему записываются, а сохранённые цены отображаются. Включите Auctionator или TradeSkillMaster для записи стоимости изготовления и показа рыночных цен.",
-        statusDegraded = "Показ оценок в окне аукциона приостановлен после ошибки интерфейса. Перезагрузите интерфейс после обновления аддонов.",
         months = { "янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек" },
     },
     deDE = {
@@ -31,7 +29,6 @@ local locales = {
         pricePriority = "Bevorzugte Preisquelle",
         pricePriorityHint = "Wenn das bevorzugte Addon keinen Preis kennt, fragt LastCost das andere ab. Ohne Auctionator oder TradeSkillMaster werden Händler- und Auktionskäufe weiterhin erfasst und gespeicherte Kosten angezeigt. Die Erfassung von Herstellungskosten und die Anzeige von Marktpreisen sind deaktiviert.",
         statusInactive = "Händler- und Auktionskäufe werden weiterhin erfasst und gespeicherte Kosten angezeigt. Aktiviere Auctionator oder TradeSkillMaster, um Herstellungskosten zu erfassen und Marktpreise anzuzeigen.",
-        statusDegraded = "Eine Auktionsfenster-Anzeige wurde nach einem Schnittstellenfehler pausiert. Lade das UI nach Addon-Updates neu.",
         months = { "Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez." }, daySuffix = ". ",
     },
     esES = {
@@ -42,7 +39,6 @@ local locales = {
         pricePriority = "Fuente de precios preferida",
         pricePriorityHint = "Si el accesorio preferido no tiene precio para el objeto, LastCost consulta el otro. Sin Auctionator o TradeSkillMaster, se siguen registrando las compras a comerciantes y en subasta y se muestran los costes guardados. Se desactivan el registro de costes de fabricación y la consulta de precios de mercado.",
         statusInactive = "Se siguen registrando las compras a comerciantes y en subasta y se muestran los costes guardados. Activa Auctionator o TradeSkillMaster para registrar los costes de fabricación y mostrar los precios de mercado.",
-        statusDegraded = "Se han suspendido las estimaciones en la ventana de subastas por un error de interfaz. Recarga la interfaz tras actualizar los accesorios.",
         months = { "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic" },
     },
     frFR = {
@@ -53,7 +49,6 @@ local locales = {
         pricePriority = "Source de prix préférée",
         pricePriorityHint = "Si l'addon préféré ne connaît pas le prix de l'objet, LastCost consulte l'autre. Sans Auctionator ou TradeSkillMaster, les achats chez les marchands et aux enchères restent enregistrés et les coûts sauvegardés restent affichés. L'enregistrement des coûts de fabrication et l'affichage des prix du marché sont désactivés.",
         statusInactive = "Les achats chez les marchands et aux enchères sont toujours enregistrés et les coûts sauvegardés restent affichés. Activez Auctionator ou TradeSkillMaster pour enregistrer les coûts de fabrication et afficher les prix du marché.",
-        statusDegraded = "L'affichage des estimations dans la fenêtre d'enchères a été suspendu après une erreur d'interface. Rechargez l'interface après avoir mis à jour les addons.",
         months = { "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc." },
     },
     itIT = {
@@ -64,7 +59,6 @@ local locales = {
         pricePriority = "Fonte dei prezzi preferita",
         pricePriorityHint = "Se l'addon preferito non ha un prezzo per l'oggetto, LastCost consulta l'altro. Senza Auctionator o TradeSkillMaster, gli acquisti dai mercanti e all'asta vengono ancora registrati e i costi salvati restano visibili. La registrazione dei costi di creazione e la consultazione dei prezzi di mercato sono disattivate.",
         statusInactive = "Gli acquisti dai mercanti e all'asta vengono ancora registrati e i costi salvati restano visibili. Attiva Auctionator o TradeSkillMaster per registrare i costi di creazione e mostrare i prezzi di mercato.",
-        statusDegraded = "Le stime nella finestra d'asta sono state sospese per un errore dell'interfaccia. Ricarica l'interfaccia dopo aver aggiornato gli addon.",
         months = { "gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic" },
     },
     ptBR = {
@@ -75,7 +69,6 @@ local locales = {
         pricePriority = "Fonte de preços preferida",
         pricePriorityHint = "Se o addon preferido não tiver um preço para o item, LastCost consulta o outro. Sem Auctionator ou TradeSkillMaster, as compras de vendedores e no leilão continuam sendo registradas e os custos salvos são exibidos. O registro de custos de fabricação e a consulta de preços de mercado ficam desativados.",
         statusInactive = "As compras de vendedores e no leilão continuam sendo registradas e os custos salvos são exibidos. Ative o Auctionator ou o TradeSkillMaster para registrar os custos de fabricação e mostrar os preços de mercado.",
-        statusDegraded = "Um erro de interface interrompeu a exibição das estimativas na janela de leilão. Recarregue a interface após atualizar os addons.",
         months = { "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez" },
     },
     koKR = {
@@ -86,7 +79,6 @@ local locales = {
         pricePriority = "우선 사용할 가격 출처",
         pricePriorityHint = "우선 사용하는 애드온에 아이템 가격이 없으면 LastCost는 다른 애드온을 확인합니다. Auctionator 또는 TradeSkillMaster가 없어도 상인과 경매장에서 구매한 내역을 기록하고 저장된 비용을 표시합니다. 제작 비용 기록과 시세 조회는 비활성화됩니다.",
         statusInactive = "상인과 경매장에서 구매한 내역은 계속 기록되며 저장된 비용도 표시됩니다. 제작 비용을 기록하고 시세를 보려면 Auctionator 또는 TradeSkillMaster를 활성화하세요.",
-        statusDegraded = "인터페이스 오류로 경매 창 표시가 일시 중지되었습니다. 애드온 업데이트 후 UI를 다시 불러오세요.",
         monthDay = "%d월 %d일",
     },
     zhCN = {
@@ -97,7 +89,6 @@ local locales = {
         pricePriority = "首选价格来源",
         pricePriorityHint = "首选插件没有该物品的价格时，LastCost 会查询另一个插件。未启用 Auctionator 或 TradeSkillMaster 时，依然会记录商人和拍卖行购买并显示已保存的成本。制作成本记录和市场价格查询将停用。",
         statusInactive = "商人和拍卖行购买仍会记录，已保存的成本仍会显示。请启用 Auctionator 或 TradeSkillMaster 以记录制作成本并显示市场价格。",
-        statusDegraded = "由于界面错误，拍卖窗口已暂停显示估算结果。更新插件后请重新加载界面。",
         monthDay = "%d月%d日",
     },
     zhTW = {
@@ -108,7 +99,6 @@ local locales = {
         pricePriority = "優先使用的價格來源",
         pricePriorityHint = "優先使用的插件沒有該物品的價格時，LastCost 會查詢另一個插件。未啟用 Auctionator 或 TradeSkillMaster 時，仍會記錄商人與拍賣場購買並顯示已儲存的成本。製作成本記錄和市場價格查詢將停用。",
         statusInactive = "商人與拍賣場購買仍會記錄，已儲存的成本仍會顯示。請啟用 Auctionator 或 TradeSkillMaster 以記錄製作成本並顯示市場價格。",
-        statusDegraded = "由於介面錯誤，拍賣視窗已暫停顯示估算結果。更新插件後請重新載入介面。",
         monthDay = "%d月%d日",
     },
 }
@@ -120,7 +110,6 @@ locales.esMX = {
     pricePriority = locales.esES.pricePriority,
     pricePriorityHint = "Si el accesorio preferido no tiene precio para el objeto, LastCost consulta el otro. Sin Auctionator o TradeSkillMaster, se siguen registrando las compras a comerciantes y en subasta y se muestran los costos guardados. Se desactivan el registro de costos de fabricación y la consulta de precios de mercado.",
     statusInactive = "Se siguen registrando las compras a comerciantes y en subasta y se muestran los costos guardados. Activa Auctionator o TradeSkillMaster para registrar los costos de fabricación y mostrar los precios de mercado.",
-    statusDegraded = locales.esES.statusDegraded,
     months = locales.esES.months,
 }
 locales.ptPT = locales.ptBR

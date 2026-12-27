@@ -3,7 +3,7 @@ local loadLocale = compileAddon(localeSource, "@Core/Locale.lua")
 local translations = {}
 local required = {
     "sourceCraft", "sourceVendor", "sourceAuction", "age", "unit", "saleProfit", "quantity", "profit",
-    "pricePriority", "pricePriorityHint", "statusInactive", "statusDegraded",
+    "pricePriority", "pricePriorityHint", "statusInactive",
 }
 local sources = {
     craft = { "sourceCraft", "LastCost: Crafted" },
@@ -50,7 +50,6 @@ for code in localeCodes:gmatch("%S+") do
             end
         end
     end
-    if english then assert(text.statusDegraded:find("estimates", 1, true), code .. ".statusDegraded") end
     if code == "koKR" then assert(text.unit:sub(1, 2) == "/ ") end
     assert(text.age:find("%d", 1, true) and text.quantity:find("%d", 1, true), code)
     assert(string.format(text.quantity, 14):find("14"), code)

@@ -39,7 +39,6 @@ local realms = {}
 function GetAutoCompleteRealms() return realms end
 local attachments = 0
 function ns.AttachCrafts() attachments = attachments + 1 end
-function ns.AttachTooltips() error("Tooltip processor unavailable") end
 local sellingReady, sellingRefreshes = false, 0
 local adapter = ns.AuctionatorAdapter
 function adapter.attach()
@@ -72,10 +71,7 @@ Settings = {
     RegisterInitializer = function(_, control)
         if type(control) == "function" then assert(control():find(ns.Text.statusInactive, 1, true)) end
     end,
-    RegisterAddOnCategory = function(name)
-        registered = name
-        error("Settings unavailable")
-    end,
+    RegisterAddOnCategory = function(name) registered = name end,
 }
 LastCostDB = { untouched = true }
 local saved = LastCostDB
@@ -117,7 +113,7 @@ for _, failed in ipairs({ "create", "subscribe" }) do
 end
 Item = nil
 fire("ADDON_LOADED", "Auctionator")
-assert(not ns.IsAdapterDegraded() and onPrice == ns.ScheduleRefresh)
+assert(onPrice == ns.ScheduleRefresh)
 tick()
 assert(LastCostDB.version == 1)
 assert(not current and reads == 0)
@@ -230,21 +226,7 @@ fire("UNIT_SPELLCAST_SUCCEEDED", "player", "priced-craft", 101)
 tick()
 assert(ns.GetRecord(8211).cost == 1300 and tooltip.profit == -160 and marker == "-" and sellingMarker == "-")
 
-function ns.RefreshTooltips() error("Tooltip unavailable") end
-price = 1000
-fire("MODIFIER_STATE_CHANGED", "LSHIFT", 0)
-fire("TRADE_SKILL_CRAFT_BEGIN", 101)
-fire("UNIT_SPELLCAST_SUCCEEDED", "player", "broken-tooltip", 101)
-tick()
-assert(marker == "+" and sellingMarker == "+", "Tooltip errors must not block sale updates")
-
-local attempts = 0
-function adapter.refresh() attempts = attempts + 1 error("Auctionator frame replaced") end
-function adapter.close() error("Broken cleanup") end
+function adapter.refresh() error("Auctionator frame replaced", 0) end
 fire("BAG_UPDATE_DELAYED")
-tick()
-assert(ns.IsAdapterDegraded())
-fire("BAG_UPDATE_DELAYED")
-tick()
-assert(attempts == 1)
-fire("AUCTION_HOUSE_CLOSED")
+local ok, message = pcall(tick)
+assert(not ok and message == "Auctionator frame replaced", "The original error must reach the game")

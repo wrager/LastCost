@@ -302,9 +302,6 @@ local forbidden = tooltip({ id = 102 })
 forbidden.forbidden = true
 onItem(forbidden, forbidden.data)
 assert(forbidden:NumLines() == 0)
-local broken = tooltip({ id = 102 })
-function broken:IsForbidden() error("Tooltip replaced") end
-onItem(broken, broken.data)
 
 local contents = {
     [0] = { { itemID = 2841, stackCount = 14 }, { itemID = 2840, stackCount = 20 } },

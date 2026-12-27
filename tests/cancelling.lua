@@ -40,14 +40,14 @@ assert(mark(a) == "+")
 emit("start")
 emit("status", nil, true, 240, 1)
 emit("status", 0 / 0, true, 240, 1)
-assert(not ns.IsAdapterDegraded(), "An invalid auction ID must not pause the adapter")
+assert(mark(a) == "+", "An invalid auction ID must not change the marker")
 local hidden = bronze.id
 function issecretvalue(value) return hidden ~= nil and value == hidden end
 local masked = {}
 hidden, listing.shown = masked, masked
 local each = box.ForEachFrame
 function box:ForEachFrame() error("Cannot inspect an unreadable listing") end
-ns.AuctionatorAdapter.showAuctions()
+listing:UpdateTable()
 box.ForEachFrame, listing.shown, hidden = each, true, bronze.id
 emit("status", bronze.id, true, 240, 1)
 assert(mark(a) == "+", "Ignore scan results with an unreadable auction ID")
@@ -123,6 +123,5 @@ emit("start")
 assert(mark(a) == "+" and mark(b) == "+")
 emit("status", secondLot.id, false, 262, 0)
 assert(mark(b) == "=")
-function box:ForEachFrame() error("Scroll box replaced") end
-box.callback()
-assert(ns.IsAdapterDegraded() and not mark(a) and not mark(b), "Cancelling kept stale auction markers")
+ns.AuctionatorAdapter.close()
+assert(not mark(a) and not mark(b))

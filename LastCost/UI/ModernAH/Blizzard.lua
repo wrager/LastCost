@@ -22,13 +22,10 @@ local function watchSale(form)
         -- The space below Post shrinks when both quantity and bid are shown.
         anchor:SetPoint("TOPLEFT", form, "TOPLEFT", 246, 39)
         anchors[form] = anchor
-        local function updateSale()
-            ns.SafeCallAdapter(ns.BlizzardAdapter, "refresh", form)
-        end
-        form:HookScript("OnShow", updateSale)
-        form:HookScript("OnHide", updateSale)
+        form:HookScript("OnShow", showSale)
+        form:HookScript("OnHide", showSale)
         -- Commodities apply the stack count after the initial post state update.
-        hooksecurefunc(form, "UpdateTotalPrice", updateSale)
+        hooksecurefunc(form, "UpdateTotalPrice", showSale)
     end
     showSale(form)
 end
@@ -42,10 +39,9 @@ function ns.RefreshBlizzard(form)
 end
 
 ns.BlizzardAdapter = {
-    name = "Blizzard",
     isAvailable = function() return AuctionHouseFrame ~= nil end,
     refresh = ns.RefreshBlizzard,
     close = function()
-        for _, anchor in pairs(anchors) do pcall(ns.ShowSale, anchor, nil) end
+        for _, anchor in pairs(anchors) do ns.ShowSale(anchor, nil) end
     end,
 }

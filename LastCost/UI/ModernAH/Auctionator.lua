@@ -1,12 +1,8 @@
 local addonName, ns = ...
-local adapter = { name = "Auctionator", isAvailable = ns.HasAuctionator }
+local adapter = { isAvailable = ns.HasAuctionator }
 ns.AuctionatorAdapter = adapter
 local view, form, titleArea, database
 local marked = setmetatable({}, { __mode = "k" })
-
-local function guarded(method)
-    return function(...) ns.SafeCallAdapter(adapter, method, ...) end
-end
 
 local function hook(owner, method, fn)
     if hooksecurefunc and owner and type(owner[method]) == "function" then
@@ -21,7 +17,7 @@ local function product(info, count)
     if link and ns.CostAndThreshold(itemID) then return itemID, link end
 end
 
-function adapter.showPrice()
+local function showPrice()
     if not form then return end
     local info = form.itemInfo
     local id = info and product(info, info.count)
@@ -34,7 +30,6 @@ local function attachForm(frame)
     if not (price and price.GetAmount and price.MoneyInput and title and title.CreateFontString
         and quantity and quantity.GetNumber and quantity.InputBox) then return end
     form, titleArea = frame, title
-    local showPrice = guarded("showPrice")
     quantity.InputBox:HookScript("OnTextChanged", showPrice)
     hook(quantity, "SetNumber", showPrice)
     for _, name in ipairs({ "GoldBox", "SilverBox", "CopperBox" }) do
@@ -51,7 +46,7 @@ local function mark(target, quote, inRow)
     ns.ShowMarker(target, quote, inRow)
 end
 
-function adapter.showList()
+local function showList()
     if not view then return end
     for _, group in ipairs(view.groups or {}) do
         for _, button in ipairs(group.buttons or {}) do
@@ -82,7 +77,7 @@ local function showAuction(row)
     mark(row, auctionQuote(row.rowData), true)
 end
 
-function adapter.showAuctions()
+local function showAuctions()
     if cancelling and ns.Readable(cancelling:IsVisible()) then
         cancelling.ScrollArea.ScrollBox:ForEachFrame(showAuction)
     end
@@ -90,14 +85,14 @@ end
 
 function adapter.close()
     scanPrices = {}
-    if titleArea then pcall(ns.ShowAuctionatorSale, titleArea, nil) end
+    if titleArea then ns.ShowAuctionatorSale(titleArea, nil) end
     for target in pairs(marked) do
-        pcall(ns.ShowMarker, target, nil)
+        ns.ShowMarker(target, nil)
         marked[target] = nil
     end
 end
 
-function adapter.receiveScan(_, event, auctionID, _, minimum)
+function scanListener:ReceiveEvent(event, auctionID, _, minimum)
     if event == Auctionator.Cancelling.Events.UndercutScanStart then
         scanPrices = {}
     else
@@ -106,11 +101,10 @@ function adapter.receiveScan(_, event, auctionID, _, minimum)
         -- A scanned listing without a buyout must not reuse a stale database price.
         scanPrices[auctionID] = ns.WholeCopper(minimum) or false
     end
-    adapter.showAuctions()
+    showAuctions()
 end
-scanListener.ReceiveEvent = guarded("receiveScan")
 
-function adapter.attachCancelling(frame)
+local function attachCancelling(frame)
     local listing = frame and frame.ResultsListing
     if not listing or listing == cancelling then return end
     local box = listing.ScrollArea and listing.ScrollArea.ScrollBox
@@ -120,34 +114,33 @@ function adapter.attachCancelling(frame)
         Auctionator.EventBus:Register(scanListener, { events.UndercutScanStart, events.UndercutStatus })
     end
     cancelling = listing
-    local showAuctions = guarded("showAuctions")
     hook(listing, "UpdateTable", showAuctions)
     box:RegisterCallback(ScrollBoxListMixin.Event.OnDataRangeChanged, showAuctions, scanListener)
 end
 
-function adapter.priceChanged()
+local function priceChanged()
     if view and view.IsVisible and ns.Readable(view:IsVisible()) or cancelling and ns.Readable(cancelling:IsVisible()) then
         ns.ScheduleRefresh()
     end
 end
 
 function ns.RefreshSelling(tab)
-    adapter.attachCancelling(AuctionatorCancellingFrame)
-    adapter.showAuctions()
+    attachCancelling(AuctionatorCancellingFrame)
+    showAuctions()
     tab = tab or AuctionatorSellingFrame
     local listing = tab and tab.BagListing
     if (cancelling or listing) and Auctionator.Database and database ~= Auctionator.Database then
         database = Auctionator.Database
-        hook(database, "SetPrice", guarded("priceChanged"))
+        hook(database, "SetPrice", priceChanged)
     end
     if not tab then return end
     if listing and listing.View and listing.View ~= view then
         view = listing.View
-        hook(view, "UpdateGroupHeights", guarded("showList"))
+        hook(view, "UpdateGroupHeights", showList)
     end
     attachForm(tab.SaleItemFrame)
-    adapter.showList()
-    adapter.showPrice()
+    showList()
+    showPrice()
 end
 
 function ns.WatchSelling()
@@ -157,8 +150,8 @@ function ns.WatchSelling()
         -- Auctionator 360 builds its localized gear suffix index when this sample loads.
         pcall(function() Item:CreateFromItemID(10259):ContinueOnItemLoad(ns.ScheduleRefresh) end)
     end
-    hook(AuctionatorSellingTabMixin, "OnLoad", guarded("refresh"))
-    hook(AuctionatorCancellingFrameMixin, "OnLoad", guarded("attachCancelling"))
+    hook(AuctionatorSellingTabMixin, "OnLoad", ns.RefreshSelling)
+    hook(AuctionatorCancellingFrameMixin, "OnLoad", attachCancelling)
     ns.RefreshSelling()
 end
 

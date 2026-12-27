@@ -89,10 +89,4 @@ assert(forecast.profit == 50)
 controls.priority:SetValue(choices[2])
 pending()
 assert(forecast.profit == -20)
-function ns.AuctionatorAdapter.refresh() error("Auctionator frame replaced") end
-fire("AUCTION_HOUSE_SHOW")
-pending()
-assert(hint() == ns.Text.pricePriorityHint .. "\n" .. ns.Text.statusDegraded)
-Auctionator, TSM_API = nil, nil
-assert(hint() == ns.Text.pricePriorityHint .. "\n" .. ns.Text.statusInactive .. "\n" .. ns.Text.statusDegraded)
 assert(LastCostDB["3:Alpha Alliance"] == saved and saved[2841].cost == 248)

@@ -11,7 +11,6 @@ end
 local function priceHint()
     local hint = ns.Text.pricePriorityHint
     if not ns.HasPrices() then hint = hint .. "\n" .. ns.Text.statusInactive end
-    if ns.IsAdapterDegraded() then hint = hint .. "\n" .. ns.Text.statusDegraded end
     return hint
 end
 
