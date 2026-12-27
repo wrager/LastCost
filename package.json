@@ -8,7 +8,7 @@
     "test": "node scripts/check-lua.mjs && node scripts/check-version.mjs --metadata && node scripts/check-language.mjs worktree && npm run test:node && node scripts/test.mjs",
     "test:lua": "node scripts/test.mjs",
     "test:node": "node --test tests/*.test.mjs",
-    "test:language": "node --test tests/language-policy.test.mjs tests/language-git.test.mjs",
+    "test:language": "node scripts/check-language.mjs worktree",
     "hooks:install": "node scripts/install-hooks.mjs",
     "check:language": "node scripts/check-language.mjs",
     "check:version": "node scripts/check-version.mjs",
