@@ -384,8 +384,10 @@ assert(not fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 5) and ns.GetRecord(item) ==
 
 ah.PlaceBid(5, 1200)
 fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 5)
-record(item, 1200, "auction")
+auctionRecord = record(item, 1200, "auction")
 reagentPrice = nil
 C_TradeSkillUI.CraftRecipe(recipe, 1, choices)
 startCraft("unknown-price")
-assert(finishCraft("unknown-price") and not ns.GetRecord(item))
+local refreshed = finishCraft("unknown-price")
+assert(record(item, 1200, "auction") == auctionRecord, "An unpriced craft must preserve the auction purchase")
+assert(not refreshed, "An unpriced craft must not request a refresh")

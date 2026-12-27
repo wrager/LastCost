@@ -212,7 +212,7 @@ assert(link:value(profit) == unitEstimate(-1, 20) and reads > 0)
 assert(purchased:visible() == 2 and not purchased:value(profit))
 checkHeader(purchased, 1, "vendor", amount(50))
 checkDetail(purchased, 2, "Test-Alpha", "", 0.25, 0.78, 0.92)
-ns.SaveRecord(104, nil)
+ns.batches[104] = nil
 
 ns.SaveRecord(101, 1450, "craft", now)
 ns.SaveRecord(102, 19, "craft", now)
@@ -250,7 +250,7 @@ checkHeader(comparison, 1, "craft", amount(19))
 assert(comparison:visible() == 3 and bag:NumLines() == 6 and bag:visible() == 6)
 assert(link:NumLines() == 6 and comparison:NumLines() == 3)
 
-ns.SaveRecord(101, nil)
+ns.batches[101] = nil
 ns.RefreshTooltips()
 assert(bag:visible() == 2 and bag:value("Seller") == "Banker")
 assert(not bag:GetLeftLine(2).shown)
@@ -274,7 +274,7 @@ ns.RefreshTooltips()
 assert(bag:value(last) == amount(10000000))
 
 comparison.shown = false
-ns.SaveRecord(102, nil)
+ns.batches[102] = nil
 ns.RefreshTooltips()
 assert(link:visible() == 2 and link:value("Mail") == "Attachment")
 assert(not comparison.shown and comparison:value(last) == amount(19))

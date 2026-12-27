@@ -4,7 +4,7 @@ local function quote() return ns.GetQuote(id) end
 
 assert(not quote())
 ns.OpenMarket("Test")
-assert(not quote())
+assert(not quote() and not ns.CostAndThreshold(id))
 ns.SaveRecord(id, 15000)
 Auctionator = { API = { v1 = {
     GetAuctionPriceByItemID = function(caller, item)
@@ -26,9 +26,6 @@ price = 21
 assert(quote().threshold == 20 and quote().profit == 0 and quote().mark == "=")
 ns.SaveRecord(id, 20)
 assert(quote().threshold == 22 and quote().profit == -1 and quote().mark == "-")
-ns.SaveRecord(id, nil)
-assert(not quote() and not ns.CostAndThreshold(id))
-ns.SaveRecord(id, 20)
 local batch = ns.GetRecord(id)
 
 local secret = {}
@@ -58,8 +55,7 @@ assert(not quote() and cost == 20 and threshold == 22)
 price, reads = 23, 0
 local q = quote()
 assert(q.mark == "+" and q.profit == 1 and reads == 1)
-ns.SaveRecord(id, nil)
-assert(not quote())
+assert(not ns.GetQuote(2840) and reads == 1, "Only items with saved costs need market prices")
 
 local function copper(amount) return amount .. "c" end
 assert(ns.FormatProfit(50, "+", copper, "each") == "+50c each")

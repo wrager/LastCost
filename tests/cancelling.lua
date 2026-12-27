@@ -85,7 +85,7 @@ listing:UpdateTable()
 assert(not mark(a) and not mark(b))
 emit("status", bronze.id, false, 314, 0)
 assert(mark(b) == "+")
-ns.SaveRecord(2841, nil)
+ns.batches[2841] = nil
 ns.RefreshSelling()
 assert(not mark(b))
 ns.SaveRecord(2841, 248)

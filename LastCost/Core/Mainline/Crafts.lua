@@ -156,12 +156,9 @@ function events.UNIT_SPELLCAST_SUCCEEDED(unit, guid, id)
     end
     if not ns.HasPrices() then return end
     local cost = unitCost(craft)
-    if cost then
-        local player, class = ns.CurrentPlayer()
-        ns.SaveRecord(craft.output, cost, "craft", time(), player, class)
-    else
-        ns.SaveRecord(craft.output, nil)
-    end
+    if not cost then return end
+    local player, class = ns.CurrentPlayer()
+    ns.SaveRecord(craft.output, cost, "craft", time(), player, class)
     return true
 end
 

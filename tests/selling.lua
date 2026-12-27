@@ -178,7 +178,7 @@ prices[copper.itemLink] = nil
 ns.RefreshSelling()
 assert(list.hidden and equal.hidden and not profit.hidden)
 prices[copper.itemLink] = 2000
-ns.SaveRecord(2847, nil)
+ns.batches[2847] = nil
 ns.RefreshSelling()
 assert(list.hidden and equal.hidden and profit.hidden)
 ns.SaveRecord(2847, 100000)
@@ -208,7 +208,7 @@ form:Update()
 assert(cost.text == "<fallback:10000000>" .. one)
 C_CurrencyInfo = currency
 ns.SaveRecord(2847, 95000)
-ns.SaveRecord(118, nil)
+ns.batches[118] = nil
 ns.RefreshSelling()
 assert(second.labels[1].hidden and second.textures[1].hidden)
 ns.RefreshSelling({ SaleItemFrame = { Price = {} }, BagListing = { View = {} } })
@@ -260,7 +260,7 @@ assert(totalCost.hidden and totalProfit.hidden and percent.hidden)
 form.itemInfo = sword
 form:UpdateSalesPrice(1000000)
 assert(cost.text == "<1000000>" .. one and not profit.hidden)
-ns.SaveRecord(sword.itemID, nil)
+ns.batches[sword.itemID] = nil
 ns.RefreshSelling()
 assert(cost.hidden and costLabel.hidden and profit.hidden and profitLabel.hidden)
 

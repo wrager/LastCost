@@ -55,10 +55,7 @@ function ns.SaveRecord(itemID, cost, source, timestamp, player, class)
     itemID = ns.ItemID(itemID)
     if not itemID or type(ns.batches) ~= "table" then return end
     cost = ns.WholeCopper(cost)
-    if not cost then
-        ns.batches[itemID] = nil
-        return
-    end
+    if not cost then return end
     timestamp = ns.Readable(timestamp)
     ns.batches[itemID] = {
         cost = cost,

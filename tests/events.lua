@@ -187,7 +187,6 @@ assert(#queue == 0, "Failed crafts must not refresh auction windows")
 local vest = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
 local loaded, tooltip, marker, sellingMarker = false
 ns.SaveRecord(8211, 1000)
-ns.SaveRecord(8212, nil)
 function Auctionator.API.v1.GetAuctionPriceByItemLink(caller, link)
     assert(caller == addonName and link == vest)
     return loaded and 1200 or 900
@@ -209,7 +208,6 @@ fire("ITEM_DATA_LOAD_RESULT", 8211, false)
 fire("ITEM_DATA_LOAD_RESULT", 8211, hidden)
 fire("ITEM_DATA_LOAD_RESULT", hidden, true)
 fire("ITEM_DATA_LOAD_RESULT", 8212, true)
-fire("ITEM_DATA_LOAD_RESULT", 8213, true)
 assert(#queue == 0)
 fire("ITEM_DATA_LOAD_RESULT", 8211, true)
 fire("ITEM_DATA_LOAD_RESULT", 8211, true)

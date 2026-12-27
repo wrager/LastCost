@@ -236,8 +236,8 @@ local closed = setmetatable({}, { __index = function() error("Inaccessible schem
 function issecretvalue(value) return value == secret end
 function canaccesstable(value) return value ~= blocked and value ~= closed end
 local original = plan
+saved = batch()
 for _, field in ipairs({ "plan", "output", "slots", "slot", "required", "options", "first" }) do
-    ns.SaveRecord(item, 40)
     local options = field == "options" and closed or { field == "first" and closed or { itemID = 2 } }
     local slot = { required = field == "required" and secret or true, quantityRequired = 1, reagents = options }
     plan = field == "plan" and closed or {
@@ -245,11 +245,7 @@ for _, field in ipairs({ "plan", "output", "slots", "slot", "required", "options
         reagentSlotSchematics = field == "slots" and closed or { slots[1], field == "slot" and closed or slot },
     }
     craft("inaccessible-" .. field)
-    if field == "plan" or field == "output" then
-        assert(cost() == 40, "An unknown output cannot replace a known estimate")
-    else
-        assert(not batch(), "Incomplete materials cannot produce a partial cost: " .. field)
-    end
+    assert(batch() == saved, "Unreadable recipe data must preserve the previous estimate: " .. field)
 end
 plan = original
 begin(nil, "bad", "bad")
@@ -262,11 +258,9 @@ begin(recipe, 1, blocked)
 e.UNIT_SPELLCAST_INTERRUPTED("player", "blocked-cancel", recipe)
 assert(batch() == saved, "An interrupted craft with unreadable choices must keep the previous estimate")
 for index, selection in ipairs({ blocked, secret }) do
-    ns.SaveRecord(item, 40)
     begin(recipe, 1, selection)
-    assert(cost() == 40, "An unreadable selection must leave the previous estimate intact until success")
     success("blocked-selection-" .. index)
-    assert(not batch(), "An unreadable selection must clear the estimate after success, got " .. tostring(cost()))
+    assert(batch() == saved, "An unreadable selection must preserve the previous estimate")
 end
 craft("flat", { "bad", secret, { quantity = secret, dataSlotIndex = 3, itemID = 3 },
     { dataSlotIndex = 3, itemID = 3, quantity = 1 } })
@@ -299,11 +293,12 @@ e.UNIT_SPELLCAST_SUCCEEDED("player", "other", otherRecipe)
 assert(ns.batches[otherItem].cost == 29 and cost() == 31, "A different recipe starts without the previous selection")
 
 ah[2], npc[2] = nil, nil
+saved = batch()
 begin(recipe, 2)
 success("missing")
-assert(batch() == nil, "A missing price must clear the previous cost")
+assert(batch() == saved, "A missing reagent price must preserve the previous craft")
 ah[2] = 20
-assert(not cost())
+assert(cost() == 31, "Restoring reagent prices must not change the saved cost")
 success("priced")
 assert(cost() == 40, "Each successful craft in a series uses the prices at the time of success")
 
@@ -316,11 +311,12 @@ success("without-begin")
 assert(cost() == 20, "Divide 29c by 1.5 and round only the result")
 plan.quantityMax = nil
 ns.SaveRecord(item, 40, "vendor")
+saved = batch()
 craft("unknown-output")
-assert(batch() == nil)
+assert(batch() == saved)
 plan.quantityMin, plan.quantityMax = 2, 1
 craft("invalid-output")
-assert(batch() == nil)
+assert(batch() == saved)
 
 npc[1], ah[2], ah[3] = 3.5, 2, 11
 plan.quantityMin, plan.quantityMax = 2, 2
@@ -328,8 +324,9 @@ craft("optional", { { dataSlotIndex = 3, reagent = { itemID = 3 }, quantity = 1 
 assert(cost() == 10)
 plan.quantityMin, plan.quantityMax = 1, 1
 slots[1].reagents[2] = { itemID = 3 }
+saved = batch()
 craft("ambiguous")
-assert(batch() == nil)
+assert(batch() == saved)
 begin(recipe, 3, { { dataSlotIndex = 1, reagent = { itemID = 3 }, quantity = 2 } })
 success("chosen")
 assert(cost() == 24)
@@ -337,9 +334,10 @@ ah[3] = 10
 e.TRADE_SKILL_CRAFT_BEGIN(recipe)
 success("chosen-again")
 assert(cost() == 22, "Repeated crafts use the selected reagent")
+saved = batch()
 e.UPDATE_TRADESKILL_CAST_STOPPED(false)
 success("after-stop")
-assert(batch() == nil, "Stopping a series clears the reagent selection for the next one")
+assert(batch() == saved, "Stopping a series clears the reagent selection for the next one")
 
 slots[1].reagents[2] = nil
 slots[1].quantityRequired = 100
@@ -363,7 +361,7 @@ assert(cost() == 600, "Use the midpoint for a yield of 1 to 3 parts")
 
 slots[1].quantityRequired, ah[1] = 2, 2^53 - 1
 craft("inexact-total")
-assert(not cost(), "An unsafe reagent total cannot be used to calculate a unit cost")
+assert(cost() == 600, "An unsafe reagent total must not replace the previous cost")
 ah[1] = 1200
 craft("safe-total")
 assert(cost() == 1200)
