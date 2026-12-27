@@ -142,10 +142,6 @@ async function run(suite, locale) {
       lua.ctx.localeCodes = [...locales, "enGB", "ptPT", "unknown"].join(" ");
       await chunk("Core/Guard.lua", read(join(addon, "Core/Guard.lua")), true);
       lua.ctx.localeSource = read(join(addon, "Core/Locale.lua"));
-    } else if (suite === "workflow") {
-      const chunks = modules.map(file => "(function(...)\n" + read(join(addon, file)) + "\nend)(...);");
-      lua.ctx.addonSource = chunks.join("\n");
-      await lua.doString('loadAddon = compileAddon(addonSource, "@LastCost")');
     } else {
       for (const file of modules.slice(0, -1)) {
         if (isolated && !file.startsWith("Core/")) continue;
