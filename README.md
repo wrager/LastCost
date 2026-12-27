@@ -1,4 +1,4 @@
-# LastCost
+# <img src="docs/images/icon.png" width="32" height="32" align="absmiddle" alt=""> LastCost
 
 LastCost remembers what each item last cost you to craft or buy on your market in WoW Forever 1.60.1 and shows your net profit after the 5% auction fee in item tooltips and auction sale forms.
 

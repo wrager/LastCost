@@ -35,7 +35,7 @@ npm run build:release
 - [ ] Complete the player in-game checks and screenshot updates above on the clean release candidate commit, then run `npm run build:release` with `WOW_ADDONS_DIR` set before tagging (`installed` and `tsm-installed` must both pass; the pre-push hook re-runs them when pushing a `vX.Y.Z` tag).
 - [ ] Match `0.3.0` across `package.json`, `package-lock.json` and `LastCost/LastCost.toc`, and prepare a draft GitHub release for `v0.3.0` with concise English release notes, the verified `dist/LastCost-0.3.0.zip` and its SHA-256 checksum.
 - [ ] Verify a clean install and an upgrade preserving `LastCostDB`, check the CurseForge channel, game version (`1.60.1`) and optional dependencies (`Auctionator`, `TradeSkillMaster`), and adapt upload retries from `sbg-scout` so retries neither overwrite files nor duplicate uploads.
-- [ ] Have the author review the final CurseForge description, screenshots, release notes and archive.
+- [ ] Have the author review the final CurseForge avatar (`docs/images/icon.png`), description (without the README heading `<img>`), screenshots, release notes and archive.
 - [ ] Obtain separate explicit approval before publishing on CurseForge.
 
 🤖 Generated with Gemini 4 Carbon (High)
