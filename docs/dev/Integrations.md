@@ -1,38 +1,26 @@
-# LastCost integrations on WoW Forever
+# Technical notes and auction integrations
 
-The [TOC](../../LastCost/LastCost.toc) loads modules through game-type filters. Only WoW Forever loads `UI/Events.lua` under `camelot` and interface 16001. LastCost does not start scans, edit prices, post auctions or cancel them.
+LastCost observes confirmed purchases and crafts, reads pricing APIs and renders cost and profit on sale forms without starting scans, editing inputs, posting or cancelling auctions. The [TOC](../../LastCost/LastCost.toc) loads modules through client game-type filters and starts [Events.lua](../../LastCost/UI/Events.lua) only on WoW Forever (`camelot`, interface 16001). External addon and client calls are isolated with `pcall`, while LastCost's own UI errors pass directly to WoW's Lua error handler.
 
-## Markets and records
+## Storage and market keys
 
-[Market.lua](../../LastCost/Core/Forever/Market.lua) builds `<region>:<realm> <faction>` keys. With regional unique names and the rules API, the realm is the Auctionator ruleset. PvP takes precedence and becomes RPPvP on roleplaying realms. Otherwise the order is RP, HC and PvE. Without regional rules, the first connected realm in alphabetical order or the normalized realm name preserves legacy keys. Neutral auctions share the faction market.
+[Store.lua](../../LastCost/Core/Store.lua) keeps one record at `LastCostDB[market][itemID]` (`version = 1`) with a positive whole-copper `cost`, `source` (`craft`, `vendor` or `auction`) and optional `date`, `player` and `class`. `OpenMarket` validates records once on world entry, drops incomplete or corrupt entries, clears invalid timestamps without discarding the cost and migrates legacy `0.2.0` `crafter` and `crafterClass` fields while removing `complete`.
 
-[Store.lua](../../LastCost/Core/Store.lua) keeps one record at `LastCostDB[market][itemID]` in schema version 1. The record holds a positive whole-copper `cost`, a `source` of `craft`, `vendor` or `auction`, and optional `date`, `player` and `class` fields. Opening a market drops incomplete or corrupt costs, defaults unknown sources to craft and migrates legacy `crafter` and `crafterClass` fields. An invalid timestamp drops only the date. New writes go through `SaveRecord`.
+[Market.lua](../../LastCost/Core/Forever/Market.lua) keys markets as `<region>:<realm> <faction>`. When `RegionalUniqueNamesEnabled()` is active, `C_GameRules.IsGameRuleActive` maps the server ruleset (`PvP`, `RPPvP`, `RP`, `HC` or `PvE`) in the same precedence order as Auctionator's Forever database; otherwise it uses the alphabetically first connected realm or normalized realm name so legacy keys still resolve standalone. Neutral auction houses share the faction market key.
 
-## Recording costs
+## Purchase and craft confirmation contracts
 
-- [Crafts.lua](../../LastCost/Core/Mainline/Crafts.lua) captures the selected reagents and prices them at each successful player cast. Both failure events supply a fourth argument, `castBarID`. The handlers discard it so an immediate rejection cannot be mistaken for an interruption. A missing reagent price leaves the previous record intact.
-- [Merchant.lua](../../LastCost/Core/Mainline/Merchant.lua) queues gold purchases by item against the bag count at `BuyMerchantItem`. Each expected increase on `BAG_UPDATE_DELAYED` advances the baseline. Entries expire after five seconds. `BuybackItem` clears the matching queue so returned items cannot confirm purchases.
-- [Purchases.lua](../../LastCost/Core/ModernAH/Purchases.lua) keeps the item and quantity from `StartCommoditiesPurchase` for ten seconds. On `COMMODITY_PRICE_UPDATED` the unit cost is `ceil(total / quantity)`. A matching confirmation starts a fresh ten-second window for `COMMODITY_PURCHASE_SUCCEEDED`. The confirmation dialog cancels its quote as it closes, so that cancellation preserves the submitted order. Failure or auction house closure clears both states.
-- Item search events supply an item key. Search results and bids index the unit buyout by `auctionID`. The `PlaceBid` hook falls back to `GetAuctionInfoByID` and queues only bids that reach buyout. A matching `AUCTION_HOUSE_PURCHASE_COMPLETED` or an `AuctionWon` notification confirms the purchase within ten seconds. A normal bid, an error or closing the auction house clears it.
+- **Crafts ([Crafts.lua](../../LastCost/Core/Mainline/Crafts.lua)):** `UNIT_SPELLCAST_*` events are registered for `"player"` only, and reagent choices are copied synchronously before TradeSkillMaster clears its tables. Because `UNIT_SPELLCAST_FAILED` and `UNIT_SPELLCAST_FAILED_QUIET` pass `(unit, castGUID, spellID, castBarID)`, their handlers explicitly forward `interrupted = false` instead of `castBarID`. Crafts without a valid reagent total leave existing records untouched.
+- **Vendors ([Merchant.lua](../../LastCost/Core/Mainline/Merchant.lua)):** `BuyMerchantItem` queues gold-only purchases against the bag count at click time (filtering slots via `GetContainerItemID` before allocating `GetContainerItemInfo`) and confirms each arrival on `BAG_UPDATE_DELAYED` within 5 seconds. `BuybackItem` clears that item's queue so buybacks cannot confirm a purchase.
+- **Commodities ([Purchases.lua](../../LastCost/Core/ModernAH/Purchases.lua)):** `StartCommoditiesPurchase` tracks the item and quantity for 10 seconds, `COMMODITY_PRICE_UPDATED` computes `ceil(total / quantity)` and a matching `ConfirmCommoditiesPurchase` opens a fresh 10-second window for `COMMODITY_PURCHASE_SUCCEEDED`. `CancelCommoditiesPurchase` clears only `quoteAttempt` because Blizzard's confirmation dialog cancels its quote on hide right after submitting the order.
+- **Item buyouts ([Purchases.lua](../../LastCost/Core/ModernAH/Purchases.lua)):** search results and bids index `auctionID` to unit `buyoutAmount` (falling back to `GetAuctionInfoByID` inside `PlaceBid`), queueing bids where `bidAmount >= buyoutAmount` and confirming on a matching `AUCTION_HOUSE_PURCHASE_COMPLETED` or `AuctionWon` notification within 10 seconds.
 
-## Prices and sale forms
+## Blizzard, Auctionator 361 and TradeSkillMaster 4.15.15
 
-[Prices.lua](../../LastCost/Core/Prices.lua) tries the preferred source for each item or reagent and falls back when it returns no usable price. Price API errors allow the same fallback. UI errors go to the game's Lua error handler.
+- **Blizzard ([Blizzard.lua](../../LastCost/UI/ModernAH/Blizzard.lua)):** reads `PriceInput:GetAmount()` directly on `ItemSellFrame` and `CommoditiesSellFrame` (since `GetTotalPrice()` falls back to bid when buyout is empty), hooks `UpdateTotalPrice` so commodity stack counts settle first and defers frame creation during combat lockdown.
+- **Auctionator ([Auctionator.lua](../../LastCost/UI/ModernAH/Auctionator.lua), [Prices.lua](../../LastCost/Core/Prices.lua)):** queries `GetAuctionPriceByItemLink`, `GetAuctionPriceByItemID` and (for reagents) `GetVendorPriceByItemID`, stripping non-alphanumeric `|cn...:` color prefixes while preserving full `item:...` variant strings. On Forever, Auctionator builds its localized gear suffix index lazily when sample item `10259` loads without firing a database callback, so LastCost subscribes via `ContinueOnItemLoad` on `10259` (verified in [installed.lua](../../tests/installed.lua)) and `ITEM_DATA_LOAD_RESULT` for saved items. Hidden frames and closed auction updates are skipped. On **Cancelling**, `UndercutStatus` overrides the database quote per `rowData.id` (storing `false` when no buyout is found) until the next scan or window close.
+- **TradeSkillMaster ([Prices.lua](../../LastCost/Core/Prices.lua)):** converts variant links with `TSM_API.ToItemString` and queries `TSM_API.GetCustomPriceValue` for the current market's `DBMinBuyout` and reagent `vendorBuy` prices (available even without AuctionDB), leaving TradeSkillMaster's custom auction window untouched.
 
-### Blizzard
+[Verification and release checks](CHECKS.md)
 
-[Blizzard.lua](../../LastCost/UI/ModernAH/Blizzard.lua) reads `PriceInput:GetAmount()` because `GetTotalPrice()` can fall back to a bid. Hooking `UpdateTotalPrice` picks up the final commodity quantity. Combat lockdown defers creation of new anchors.
-
-### Auctionator 361
-
-[Auctionator.lua](../../LastCost/UI/ModernAH/Auctionator.lua) watches visible Selling and Cancelling frames. Selling uses the entered unit buyout and quantity. Bag markers use market prices. Database callbacks and `Database:SetPrice` catch delayed updates. On Cancelling, `UndercutStatus` overrides the market price for each `rowData.id` until the next scan or auction house closure. A scan with no buyout stores `false` to suppress a stale price.
-
-The v1 API supplies `GetAuctionPriceByItemLink`, `GetAuctionPriceByItemID` and `GetVendorPriceByItemID`. For links with a missing or unsupported color prefix, the full item string preserves the variant. Loading sample item `10259` builds Auctionator's localized gear suffix index without a database callback. LastCost uses `ContinueOnItemLoad` for that sample and `ITEM_DATA_LOAD_RESULT` for saved items to refresh tooltips and markers. If the sample changes, update the [installed module check](../../tests/installed.lua).
-
-### TradeSkillMaster 4.15.15
-
-LastCost uses `TSM_API.ToItemString` for variants and `TSM_API.GetCustomPriceValue` for the current market's `DBMinBuyout` and reagent `vendorBuy` prices. Vendor data can still be available without AuctionDB. LastCost leaves TradeSkillMaster's auction window untouched.
-
-[Verification and release checklist](CHECKS.md)
-
-🤖 Generated with GPT 6.3 Astra and Gemini 4 Carbon (High) and GPT 6.2 Sol
+🤖 Generated with Gemini 4 Carbon (High)

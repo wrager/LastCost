@@ -1,52 +1,21 @@
-# LastCost verification and release checks
+# Verification and release checks
 
-Use WoW Forever 1.60.1.71542, interface 16001, Auctionator 361 and TradeSkillMaster 4.15.15.
+Target environment: WoW Forever 1.60.1.71542 (`Interface: 16001`), Auctionator 361 and TradeSkillMaster 4.15.15. Automated suites simulate frames and APIs; record the tested commit and player results below, leaving unavailable checks open.
 
-## In-game checks for the player
+## In-game checks (player only)
 
-Record the tested commit and the player's results here. Use one character and market for all four pricing setups. Leave unavailable checks open. Automated tests cannot verify the live interface.
+**Do not press Enter in a sale form, post an auction or click a cancellation row while testing.**
 
-**Do not press Enter in a sale form, post an auction or click a cancellation row.** Use existing listings and purchases you already plan to make.
-
-### Installation and pricing
-
-- [ ] Copy `LastCost` into `_forever_\Interface\AddOns` and restart WoW. Look for a silver coin with a gold paperclip, the translated description and the same **Auctions** category as Auctionator.
-- [ ] For an optional migration check, close WoW and prepare a separate `SavedVariables\LastCost.lua` copy with the variable names `LastCostDB` and `LastCostSettings`. Preserve both the original and the live save. Verify a legacy cost under `LastCost: Crafted`.
-- [ ] **Neither addon.** Check the **Preferred price source** tooltip under **Options > AddOns > LastCost**. It should explain which features need prices. Open the dropdown, search Options for `discord` and clear the search without signing in. Note missing Discord settings or any `ADDON_ACTION_FORBIDDEN` error.
-- [ ] **Auctionator only.** Enter the same quantity and unit buyout in Blizzard **Sell** and Auctionator **Selling**. Compare the unit cost and total profit.
-- [ ] **TradeSkillMaster only.** Switch to Blizzard with **WoW UI**. Check the same sale with and without AuctionDB data for this market. Without a quote, the saved cost and manual calculation remain available. Check that the TradeSkillMaster window has no LastCost panel or bag markers.
-- [ ] **Both addons.** Check the translated setting and help. Switch from the default Auctionator to TradeSkillMaster for an item with different prices. Shift profit and market markers should follow the choice across restarts. The saved cost stays fixed.
-
-### Purchases and crafts
-
-- [ ] With both pricing addons off, buy one item and a bundle from a vendor for gold. Check `LastCost: Vendor` after delivery. Four items for 101c cost 26c each. Buybacks, free items, currency and barter purchases must leave records unchanged.
-- [ ] Buy out an item in Blizzard's auction house and collect it. Check `LastCost: Auction` and verify that Blizzard **Sell** calculates profit without a pricing addon. Craft the same item and confirm its purchase cost and source survive.
-- [ ] Repeat buyouts in Auctionator and TradeSkillMaster. Use Blizzard for unsupported purchases. For commodities spanning two tiers, divide the confirmed total by quantity and round up to whole copper. One at 9c and two at 15c cost 13c each. Four for 62c cost 16c each.
-- [ ] Buy one item from a grouped listing. For a 600c buyout, expect a 600c cost regardless of group size. A bid below buyout must leave a prior record unchanged.
-- [ ] Craft in Blizzard and TradeSkillMaster. Check selected reagents and interrupt a series. Only completed crafts with known costs count. Craft two Iron Buckles from one Iron Bar. Each should cost half the bar price rounded up. Verify the same cost on a banker in this market.
-- [ ] Complete a craft for a purchased item when neither enabled source can price a required reagent. Verify the previous purchase cost, source and date remain intact.
-- [ ] Prefer Auctionator and scan Copper Ore. Record the lowest listing and Auctionator's tooltip price. Buy the cheapest tier, wait for the list to refresh and note the new minimum. Leave this open unless a higher offer remains.
-  1. Collect the ore without searching, scanning or opening **Selling**. Record the tooltip quote just before smelting one Copper Bar.
-  2. Unless a vendor is cheaper, expect the bar to cost that quote. If listings rise from 1s 90c to 5s while the tooltip still reads 1s 90c, expect 1s 90c.
-  3. Scan again. The saved bar cost should stay fixed.
-
-### Tooltips and auctions
-
-- [ ] Hover over a crafted item and both purchase types. Check one compact row with source, class-colored first name, age and unit cost. Hold Shift for the full name and local date and time. Expect a final profit row only with a market price. Release Shift without moving the mouse to restore the compact row.
-- [ ] Split and recombine a stack. Check that Shift shows the same `(xN)` total across bags and excludes mail, bank storage and equipped items. Compare two matching vests and one with different stats. After item data loads, check separate quotes, counts and markers without reopening the list.
-- [ ] Toggle Shift over a mail attachment or bag item with an extra line from another addon. Check that the extra line survives. Note whether it separates unit cost from the character and date. Repeat on a recipe with a nested item tooltip. Check for missing, duplicated or swapped costs.
-- [ ] Try gear and commodities in both sale tabs. Type prices and quantities without leaving the fields. Try one, two, a stack of 20 or more and **Max**. Zero or empty values hide profit and percentage but keep unit cost. Clear Blizzard's buyout with a bid present and check the same result.
-- [ ] Apply the 5% fee once per sale, rounding the fee up. For Bronze Bars costing 2s 48c each, a 3s 14c buyout earns 50c for one and 7s 4c for 14. In both sale forms, check `+20.3%` in `esMX` and `+20,3%` in `esES` for 14. One bar breaks even at 2s 62c and loses 20c at 2s 40c.
-- [ ] At a neutral auction house, compare the fixed 5% estimate with the 15% cut. For a 90s cost and a 1g buyout the form shows a 5s profit, while the actual sale would lose 5s. Leave the item unposted.
-- [ ] Check white amounts and one trailing marker in both sale tabs and on Shift. Expect a green up-arrow for profit, a red down-arrow for loss or a gray `=` for break-even. The marker follows the total when shown. Editing the buyout must leave **Selling** bag markers unchanged.
-- [ ] In `ruRU`, `deDE`, `frFR` and `esES`, check vendor labels and large gold amounts in Blizzard's 320-pixel header. In Auctionator, check short and long gear names beside **Refresh**, a clear gap above **Deposit** and no overlapping text.
-- [ ] Prefer TradeSkillMaster. In Auctionator **Cancelling**, compare a crafted auction's marker with the market price. Scan for undercuts. Only checked lots should use the scanned minimum or lose their marker if no buyout exists. Start another scan or reopen the auction house to clear results.
-- [ ] Scroll, sort, switch tabs and reopen the auction house. Check for stale or duplicate markers in **Selling** and **Cancelling**. Public results must stay unmarked, including your own and mixed listings.
-- [ ] Refresh the cropped in-game screenshots in `docs/images/` and check them in the [README](../../README.md). Include `tooltip.png`, `tooltip-shift.png`, `blizzard-sell.png` and `auctionator-selling.png`.
+- [ ] **Install, migration and settings:** copy `LastCost` into `_forever_\Interface\AddOns` and restart WoW. Confirm the silver-coin paperclip icon, localized description and shared `Auctions` category alongside Auctionator. Optionally test legacy `0.2.0` migration on a separate backup copy of `SavedVariables\LastCost.lua` (`LastCostDB` / `LastCostSettings`) without overwriting live saves (`LastCost: Crafted`). With neither pricing addon enabled, check the **Preferred price source** tooltip under **Options > AddOns > LastCost**, open the dropdown and search Options for `discord` (clearing the search without signing in) with no `ADDON_ACTION_FORBIDDEN` error.
+- [ ] **Standalone purchases and Blizzard Sell:** disable Auctionator and TradeSkillMaster. Buy a single item and a gold bundle from a vendor (e.g. 4 for 101c -> 26c each under `LastCost: Vendor` once delivered to bags), confirming free items, buybacks and currency/barter purchases leave records unchanged. Test a multi-tier commodity buyout (`ceil(total / quantity)`, e.g. 1 at 9c + 2 at 15c -> 13c each, or 4 for 62c -> 16c), a grouped single-item buyout (600c buyout -> 600c regardless of group size) and a bid below buyout (`LastCost: Auction`), verify profit math on Blizzard's **Sell** tab (including clearing buyout while a bid remains), and confirm crafting a purchased item leaves its purchase record intact when pricing addons are off.
+- [ ] **Pricing sources and crafting:** test Auctionator alone, TradeSkillMaster alone (switching to **WoW UI** for sale forms, with and without AuctionDB data, and confirming TSM's custom window has no LastCost panel or bag markers) and both together (switching **Preferred price source** updates **Shift** profit and market markers across restarts without altering saved costs). Craft in Blizzard and TSM with selectable reagents, multi-output yield (2 Iron Buckles from 1 Iron Bar, shared with a banker on the same market), an interrupted series and an unpriced required reagent on a purchased item (confirming the previous cost, source and date survive). With Auctionator preferred, buy out the cheapest Copper Ore tier and smelt 1 Copper Bar before re-scanning to confirm the craft uses the active reagent quote at craft time and stays fixed after a later scan.
+- [ ] **Tooltips and gear variants:** check one compact row (source, class-colored first name, age `(Xd)` and unit cost) across craft, vendor and auction items, then hold and release **Shift** without moving the mouse to check `(xN)` bag totals (split/recombined stacks, excluding mail, bank and equipped items), full name + local date/time row and market profit row (white amounts with one trailing green up-arrow, red down-arrow or gray `=` following the bag total when shown). Compare two matching and one differing stat-variant vests after item data loads, and test Shift over mail/addon extra tooltip lines and a recipe with a nested item tooltip (no missing, swapped or duplicated rows).
+- [ ] **Sale headers, Cancelling and long locales:** compare unit cost and total profit with `%` (`+20.3%` in `esMX` vs `+20,3%` in `esES` for 14 Bronze Bars at 2s 48c -> 3s 14c; empty or zero inputs hide profit; neutral AH shows the 5% estimate against the 15% cut without posting) across gear and commodities (`1`, `2`, `20+` and **Max**) in **Blizzard Sell** and **Auctionator Selling**, confirming buyout edits leave **Selling** bag markers unchanged. Check `ruRU`, `deDE`, `frFR` and `esES` with vendor labels and large gold amounts in Blizzard's `320px` header and long gear names beside **Refresh** / above **Deposit** in Auctionator. With TSM preferred, run an undercut scan in **Auctionator Cancelling** (checked rows use scanned minimum or hide when no buyout exists; scrolling, sorting, tab switches and reopening clear stale markers; public listings stay unmarked).
+- [ ] **Screenshots:** refresh cropped `docs/images/tooltip.png`, `docs/images/tooltip-shift.png`, `docs/images/blizzard-sell.png` and `docs/images/auctionator-selling.png` for the current UI and verify them in [README.md](../../README.md).
 
 ## Automated checks
 
-Use Node.js 22.2.0 or newer in a full Git clone. Run from the repository root and adjust the AddOns path for your installation.
+Requires a full Git clone and Node.js 22.2.0 or newer (adjust `WOW_ADDONS_DIR` for your installation; without it `npm test` skips the two installed suites, and a failed build leaves any previous ZIP in `dist/` untouched):
 
 ```powershell
 npm ci --ignore-scripts
@@ -61,14 +30,12 @@ npm run test:lua -- --client camelot --list
 npm run build:release
 ```
 
-Without `WOW_ADDONS_DIR`, `npm test` skips the installed suites. A failed build may leave an older ZIP in `dist/`.
+## Release checklist (`v0.3.0`)
 
-## Release checklist for v0.3.0
-
-- [ ] Complete the player checks and screenshots on the release candidate. From that clean commit run `npm run build:release` before tagging. Require both `installed` and `tsm-installed` to pass. The pre-push hook repeats them when pushing a version tag.
-- [ ] Match `0.3.0` in `package.json`, `package-lock.json` and `LastCost/LastCost.toc`. Prepare a draft GitHub release for `v0.3.0` with short English notes, the verified `dist/LastCost-0.3.0.zip` and its SHA-256 checksum.
-- [ ] Test a clean install and an upgrade preserving `LastCostDB`. Check the CurseForge channel, game version 1.60.1 and optional dependencies Auctionator and TradeSkillMaster. Adapt retries from `sbg-scout` and verify they neither overwrite files nor duplicate uploads.
-- [ ] Have the author review the final CurseForge description, screenshots, notes and archive.
+- [ ] Complete the player in-game checks and screenshot updates above on the clean release candidate commit, then run `npm run build:release` with `WOW_ADDONS_DIR` set before tagging (`installed` and `tsm-installed` must both pass; the pre-push hook re-runs them when pushing a `vX.Y.Z` tag).
+- [ ] Match `0.3.0` across `package.json`, `package-lock.json` and `LastCost/LastCost.toc`, and prepare a draft GitHub release for `v0.3.0` with concise English release notes, the verified `dist/LastCost-0.3.0.zip` and its SHA-256 checksum.
+- [ ] Verify a clean install and an upgrade preserving `LastCostDB`, check the CurseForge channel, game version (`1.60.1`) and optional dependencies (`Auctionator`, `TradeSkillMaster`), and adapt upload retries from `sbg-scout` so retries neither overwrite files nor duplicate uploads.
+- [ ] Have the author review the final CurseForge description, screenshots, release notes and archive.
 - [ ] Obtain separate explicit approval before publishing on CurseForge.
 
-🤖 Generated with GPT 6.3 Astra and Gemini 4 Carbon (High) and GPT 6.2 Sol
+🤖 Generated with Gemini 4 Carbon (High)
