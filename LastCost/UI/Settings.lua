@@ -20,7 +20,6 @@ function ns.InitSettings()
     if LastCostSettings.priority ~= "TradeSkillMaster" then
         LastCostSettings.priority = "Auctionator"
     end
-    if type(LastCostSettings.tsmUI) ~= "boolean" then LastCostSettings.tsmUI = true end
     if type(LastCostSettings.shiftDetails) ~= "boolean" then LastCostSettings.shiftDetails = true end
 end
 
@@ -31,10 +30,6 @@ function ns.RegisterSettings()
         LastCostSettings, "string", ns.Text.pricePriority, "Auctionator")
     priority:SetValueChangedCallback(ns.ScheduleRefresh)
     Settings.RegisterInitializer(category, Settings.CreateDropdownInitializer(priority, priceSources, priceHint))
-    local overlay = Settings.RegisterAddOnSetting(category, addonName .. "_tsmUI", "tsmUI",
-        LastCostSettings, "boolean", ns.Text.tsmUI, true)
-    overlay:SetValueChangedCallback(ns.OnTSMUISettingChanged)
-    Settings.RegisterInitializer(category, Settings.CreateCheckboxInitializer(overlay, nil, ns.Text.tsmUIHint))
     local details = Settings.RegisterAddOnSetting(category, addonName .. "_shiftDetails", "shiftDetails",
         LastCostSettings, "boolean", ns.Text.shiftDetails, true)
     details:SetValueChangedCallback(ns.ScheduleRefresh)

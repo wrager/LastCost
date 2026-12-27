@@ -1,8 +1,7 @@
 local addonName, ns = ...
 local frame, events, queue, onEvent, onPrice = {}, {}, {}
 local refreshes, reads, price, region = 0, 0, 14000, 3
-local current, timer
-local starts, stops = 0, 0
+local current
 function CreateFrame(kind)
     assert(kind == "Frame")
     return frame
@@ -27,11 +26,6 @@ local function tick()
     assert(#queue == 1)
     table.remove(queue, 1)()
     assert(#queue == 0)
-end
-function C_Timer.NewTicker(delay, fn)
-    assert(delay == 0.15 and not timer)
-    timer, starts = fn, starts + 1
-    return { Cancel = function() timer, stops = nil, stops + 1 end }
 end
 function ns.RefreshTooltips()
     refreshes = refreshes + 1
@@ -79,7 +73,7 @@ Settings = {
         if type(control) == "function" then assert(control():find(ns.Text.statusInactive, 1, true)) end
     end,
     CreateCheckboxInitializer = function(control, _, hint)
-        assert(control.key == "tsmUI" and hint == ns.Text.tsmUIHint or control.key == "shiftDetails" and hint == nil)
+        assert(control.key == "shiftDetails" and hint == nil)
         return {}
     end,
     RegisterAddOnCategory = function(name)
@@ -93,18 +87,13 @@ loadEvents(addonName, ns)
 assert(events.UI_ERROR_MESSAGE, "Generic errors must reset pending auction buyouts")
 assert(#queue == 0)
 fire("PLAYER_LOGIN")
-assert(registered == addonName and LastCostSettings.tsmUI and LastCostSettings.shiftDetails)
+assert(registered == addonName and LastCostSettings.shiftDetails)
 assert(attachments == 1 and saved.version == 1 and not ns.batches and #queue == 0,
     "Login must initialize the store and hooks before opening a market or refreshing")
 assert(not saved["3:Beta Alliance"], "Login must not create a market using the fallback realm")
-local availabilityChecks, available = 0, ns.TSMAdapter.isAvailable
-function ns.TSMAdapter.isAvailable()
-    availabilityChecks = availabilityChecks + 1
-    return available()
-end
 fire("AUCTION_HOUSE_SHOW")
 fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
-assert(availabilityChecks == 0 and #queue == 0, "Pre-world auction events must wait to start the overlay and refresh")
+assert(#queue == 0, "Auction events before entering the world must not trigger a refresh")
 fire("AUCTION_HOUSE_CLOSED")
 realms = { "Beta", "Alpha" }
 fire("PLAYER_ENTERING_WORLD")
@@ -134,8 +123,6 @@ Item = nil
 fire("ADDON_LOADED", "Auctionator")
 assert(not ns.IsAdapterDegraded() and onPrice == ns.ScheduleRefresh)
 tick()
-assert(availabilityChecks == 1, "Loading Auctionator must leave the auction house closed")
-ns.TSMAdapter.isAvailable = available
 assert(LastCostDB.version == 1)
 assert(not current and reads == 0)
 ns.SaveRecord(101, 15000, "craft", 1)
@@ -198,7 +185,6 @@ function adapter.close() reset = reset + 1 end
 function ns.BlizzardAdapter.close() blizzardClosed = blizzardClosed + 1 end
 fire("AUCTION_HOUSE_CLOSED")
 assert(reset == 1 and blizzardClosed == 1, "Closing the auction house must clear both sale forms")
-assert(not timer and starts == 0)
 fire("UNIT_SPELLCAST_FAILED_QUIET", "player", "rejected", 101)
 assert(#queue == 0, "Failed crafts must not refresh auction windows")
 
@@ -234,26 +220,8 @@ fire("ITEM_DATA_LOAD_RESULT", 8211, true)
 tick()
 assert(tooltip.profit == 140 and marker == "+" and sellingMarker == "+")
 
-local failed, closed = 0, 0
-local tsm = ns.TSMAdapter
-function tsm.isAvailable() return true end
-function tsm.open() assert(not timer) end
-function tsm.tick()
-    failed = failed + 1
-    error("DOM layout changed")
-end
-function tsm.close() closed = closed + 1 end
-fire("AUCTION_HOUSE_SHOW")
 fire("AUCTION_HOUSE_SHOW")
 tick()
-local lateTick = assert(timer)
-lateTick()
-assert(ns.IsAdapterDegraded() and closed == 1 and not timer and stops == 1)
-lateTick()
-fire("AUCTION_HOUSE_CLOSED")
-fire("AUCTION_HOUSE_SHOW")
-tick()
-assert(not timer and starts == 1 and failed == 1 and closed == 1)
 
 function time() return 1800000000 end
 function UnitClass() return "Mage", "MAGE" end
@@ -264,7 +232,7 @@ C_TradeSkillUI = { GetRecipeSchematic = function()
 end }
 price = 1300
 fire("TRADE_SKILL_CRAFT_BEGIN", 101)
-fire("UNIT_SPELLCAST_SUCCEEDED", "player", "after-failure", 101)
+fire("UNIT_SPELLCAST_SUCCEEDED", "player", "priced-craft", 101)
 tick()
 assert(ns.GetRecord(8211).cost == 1300 and tooltip.profit == -160 and marker == "-" and sellingMarker == "-")
 
@@ -281,10 +249,8 @@ function adapter.refresh() attempts = attempts + 1 error("Auctionator frame repl
 function adapter.close() error("Broken cleanup") end
 fire("BAG_UPDATE_DELAYED")
 tick()
-ns.OnTSMUISettingChanged()
-assert(ns.IsAdapterDegraded() and timer, "Resetting TSM must not reset Auctionator")
+assert(ns.IsAdapterDegraded())
 fire("BAG_UPDATE_DELAYED")
 tick()
-assert(attempts == 1 and failed == 1)
+assert(attempts == 1)
 fire("AUCTION_HOUSE_CLOSED")
-assert(not timer and stops == 2)

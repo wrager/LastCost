@@ -128,12 +128,6 @@ function ns.ShowSale(anchor, itemID, buyout, quantity)
         local count = quantity == 1 and ns.Text.single or string.format(ns.Text.quantity, quantity)
         profitValue:SetText(ns.FormatProfit(amount, mark, money, count) .. " " .. ns.InlineMarker(mark))
     end
-
-    if anchor.autoWidth then
-        local costWidth = costLabel:GetStringWidth() + costValue:GetStringWidth()
-        local profitWidth = complete and (profitLabel:GetStringWidth() + profitValue:GetStringWidth()) or 0
-        anchor:SetWidth(math.max(320, math.ceil(math.max(costWidth, profitWidth) + 24)))
-    end
 end
 
 local function createMarker(button, inRow)

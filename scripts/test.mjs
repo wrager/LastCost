@@ -2,7 +2,6 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import assert from "node:assert/strict";
 import { parseArgs } from "node:util";
-import { inflateRawSync } from "node:zlib";
 import { Lua } from "wasmoon-lua5.1";
 import { modulesFor, parseToc } from "./toc.mjs";
 
@@ -62,48 +61,13 @@ const localSources = new Map([
     "TradeSkillMaster/App/API.lua",
     "TradeSkillMaster/LibBonusId/LibStub/LibStub.lua",
     "TradeSkillMaster/LibBonusId/LibBonusId.lua",
-    "TradeSkillMaster/LibTSMUtil/Source/Format/MoneyFormatter.lua",
     "TradeSkillMaster/LibTSMTypes/Source/Item/BonusIds.lua",
     "TradeSkillMaster/LibTSMTypes/Source/Item/ItemString.lua",
-    "TradeSkillMaster/LibTSMTypes/Source/Group/Internal/ItemMap.lua",
     "TradeSkillMaster/LibTSMService/Source/Item/VendorBuy.lua",
     "TradeSkillMaster/LibTSMService/Source/AuctionDB/AuctionDB.lua",
     "TradeSkillMaster/LibTSMApp/Source/Config/AuctionDBConfig.lua",
-    "TradeSkillMaster/LibTSMClass/LibTSMClass.lua",
-    "TradeSkillMaster/LibTSMUtil/Source/UI/HSLuv.lua",
-    "TradeSkillMaster/LibTSMUtil/Source/UI/Color.lua",
-    "TradeSkillMaster/LibTSMService/Source/UI/Theme.lua",
-    "TradeSkillMaster/LibTSMUI/Source/Util/UIUtils.lua",
-    "TradeSkillMaster/LibTSMUI/Source/Util/Widgets.lua",
-    "TradeSkillMaster/LibTSMUI/Source/Components/List/ListRow.lua",
-    "TradeSkillMaster/LibTSMUI/Source/Components/List/List.lua",
-    "TradeSkillMaster/LibTSMUI/Source/Components/List/ScrollTable.lua",
-    "TradeSkillMaster/LibTSMUI/Source/Components/Dialog/DialogFrame.lua",
-    "TradeSkillMaster/App/AuctionUI/AuctioningBagScrollTable.lua",
-    "TradeSkillMaster/App/AuctionUI/PostingPriceFields.lua",
-    "TradeSkillMaster/App/AuctionUI/ShoppingPostDialogPriceView.lua",
-    "TradeSkillMaster/App/AuctionUI/AuctioningPostDetails.lua",
-    "TradeSkillMaster/App/AuctionUI/AuctioningCancelDetails.lua",
-    "TradeSkillMaster/App/AuctionUI/AuctioningEditDialog.lua",
   ]],
 ]);
-
-function checkForeverSample(root) {
-  const source = read(join(root, "TradeSkillMaster/LibBonusId/DataForever.lua"));
-  const payload = source.match(/^local DATA = "([A-Za-z0-9+/=]+)"/m);
-  const message = "Check the tsm-installed sample against the updated DataForever.lua";
-  assert.ok(payload, message);
-  let data;
-  try {
-    data = inflateRawSync(Buffer.from(payload[1], "base64"));
-  } catch (cause) {
-    throw new Error(message, { cause });
-  }
-  // The sample assumes an empty CBOR array of range starts and an empty bonus map.
-  for (const marker of ["\x6fitemRangeStarts\x80", "\x67bonuses\xa0"]) {
-    assert.ok(data.includes(Buffer.from(marker, "latin1")), message);
-  }
-}
 
 async function run(suite, locale) {
   const lua = await Lua.create();
@@ -157,7 +121,6 @@ async function run(suite, locale) {
     if (localSources.has(suite)) {
       assert(process.env.WOW_ADDONS_DIR, "Set WOW_ADDONS_DIR to the local AddOns directory");
       const root = resolve(process.env.WOW_ADDONS_DIR);
-      if (suite === "tsm-installed") checkForeverSample(root);
       const dependency = suite === "installed" ? "Auctionator" : "TradeSkillMaster";
       const addonToc = read(join(root, dependency, dependency + ".toc"));
       const versions = addonToc.match(/^## Interface:\s*(.+)$/m)?.[1].split(",").map(value => value.trim());
@@ -188,7 +151,7 @@ async function run(suite, locale) {
         if (isolated && !file.startsWith("Core/")) continue;
         await chunk(file, read(join(addon, file)), true);
       }
-      if (["tsm", "tsm-installed", "blizzard", "selling", "cancelling", "purchases"].includes(suite)) {
+      if (["blizzard", "selling", "cancelling", "purchases"].includes(suite)) {
         await lua.doString(`
           local events, onEvent = {}
           function CreateFrame(kind)
@@ -216,7 +179,7 @@ async function run(suite, locale) {
         await lua.doString('loadEvents = compileAddon(eventSource, "@UI/Events.lua")');
       }
     }
-    if (["selling", "cancelling", "tsm", "blizzard", "installed"].includes(suite)) {
+    if (["selling", "cancelling", "blizzard", "installed"].includes(suite)) {
       const fixture = join("tests", "fixtures", "widgets.lua");
       await chunk(fixture, read(fixture));
     }

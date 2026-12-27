@@ -4,7 +4,7 @@ local translations = {}
 local required = {
     "sourceCraft", "sourceVendor", "sourceAuction", "age", "unit", "saleProfit", "quantity", "profit",
     "shiftDetails", "shiftHint",
-    "pricePriority", "pricePriorityHint", "tsmUI", "tsmUIHint", "statusInactive", "statusDegraded",
+    "pricePriority", "pricePriorityHint", "statusInactive", "statusDegraded",
 }
 local sources = {
     craft = { "sourceCraft", "LastCost: Crafted" },

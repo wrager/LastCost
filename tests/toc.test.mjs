@@ -11,7 +11,7 @@ test("Forever loads the complete addon in dependency order", () => {
     "Core/Quote.lua", "Core/Prices.lua", "Core/Forever/Market.lua", "Core/Mainline/Crafts.lua",
     "Core/Mainline/Merchant.lua", "Core/ModernAH/Purchases.lua",
     "UI/Widgets.lua", "UI/Mainline/Tooltips.lua", "UI/Settings.lua", "UI/ModernAH/Blizzard.lua",
-    "UI/ModernAH/Auctionator.lua", "UI/TradeSkillMasterBags.lua", "UI/TradeSkillMaster.lua", "UI/Events.lua",
+    "UI/ModernAH/Auctionator.lua", "UI/Events.lua",
   ]);
 });
 
