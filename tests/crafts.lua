@@ -139,7 +139,7 @@ success("after-refusal")
 assert(cost() == 29, "An explicit failure must discard the pending selection")
 onCraftCall = function(id)
     onCraftCall = nil
-    e.UNIT_SPELLCAST_FAILED_QUIET("player", "sync-rejected", id)
+    e.UNIT_SPELLCAST_FAILED_QUIET("player", "sync-rejected", id, 0)
 end
 begin(recipe, 1, choices)
 e.TRADE_SKILL_CRAFT_BEGIN(recipe)
@@ -177,7 +177,7 @@ for _, failure in ipairs({ e.UNIT_SPELLCAST_FAILED, e.UNIT_SPELLCAST_FAILED_QUIE
         if event == "rejected" then
             onCraftCall = function(id)
                 onCraftCall = nil
-                failure("player", "denied", id)
+                failure("player", "denied", id, 0)
                 e.UNIT_SPELLCAST_START("party1", "foreign", id)
                 failure("player", "unrelated", 1)
                 e.UNIT_SPELLCAST_SUCCEEDED("player", "unrelated", 1)

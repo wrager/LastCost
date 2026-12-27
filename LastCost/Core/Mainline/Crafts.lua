@@ -186,8 +186,10 @@ end
 function events.UNIT_SPELLCAST_INTERRUPTED(unit, guid, id)
     cancel(unit, guid, id, true)
 end
-events.UNIT_SPELLCAST_FAILED = cancel
-events.UNIT_SPELLCAST_FAILED_QUIET = cancel
+function events.UNIT_SPELLCAST_FAILED(unit, guid, id)
+    cancel(unit, guid, id, false)
+end
+events.UNIT_SPELLCAST_FAILED_QUIET = events.UNIT_SPELLCAST_FAILED
 
 function events.TRADE_SKILL_CLOSE()
     failure = nil
