@@ -2,7 +2,7 @@ local _, ns = ...
 
 local PURCHASE_TTL = 10
 local quoteAttempt, confirmedCommodity, pendingItem
-local auctionsByID, attached = {}, {}
+local auctionItems, auctionBuyouts, attached = {}, {}, {}
 local events = {}
 ns.PurchaseEvents = events
 
@@ -62,13 +62,18 @@ local function auctionBuyout(info, searchItemID)
     local key = ns.ReadableTable(info.itemKey)
     local itemID = ns.ItemID(key and key.itemID) or ns.ItemID(info.itemID) or ns.LinkItemID(info.itemLink) or searchItemID
     local buyout = ns.WholeCopper(info.buyoutAmount)
-    if itemID and buyout then return { itemID = itemID, buyout = buyout } end
+    if itemID and buyout then return itemID, buyout end
 end
 
 local function indexAuction(info, searchItemID)
     info = ns.ReadableTable(info)
     local auctionID = info and ns.WholeCopper(info.auctionID)
-    if auctionID then auctionsByID[auctionID] = auctionBuyout(info, searchItemID) end
+    if not auctionID or auctionBuyouts[auctionID] then return end
+    local itemID, buyout = auctionBuyout(info, searchItemID)
+    if itemID then
+        auctionItems[auctionID] = itemID
+        auctionBuyouts[auctionID] = buyout
+    end
 end
 
 function events.ITEM_SEARCH_RESULTS_UPDATED(itemKey)
@@ -93,14 +98,14 @@ local function placeBid(auctionID, bidAmount)
     pendingItem = nil
     auctionID, bidAmount = ns.WholeCopper(auctionID), ns.WholeCopper(bidAmount)
     if not auctionID or not bidAmount then return end
-    local auction = auctionsByID[auctionID]
-    if not auction and C_AuctionHouse.GetAuctionInfoByID then
-        auction = auctionBuyout(C_AuctionHouse.GetAuctionInfoByID(auctionID))
+    local itemID, buyout = auctionItems[auctionID], auctionBuyouts[auctionID]
+    if not buyout and C_AuctionHouse.GetAuctionInfoByID then
+        itemID, buyout = auctionBuyout(C_AuctionHouse.GetAuctionInfoByID(auctionID))
     end
-    if not auction or bidAmount < auction.buyout then return end
+    if not buyout or bidAmount < buyout then return end
     local player, class = ns.CurrentPlayer()
     pendingItem = {
-        auctionID = auctionID, itemID = auction.itemID, unitCost = auction.buyout, at = GetTime(),
+        auctionID = auctionID, itemID = itemID, unitCost = buyout, at = GetTime(),
         player = player, class = class,
     }
 end
@@ -132,7 +137,7 @@ end
 function events.AUCTION_HOUSE_CLOSED()
     events.COMMODITY_PURCHASE_FAILED()
     cancelItem()
-    auctionsByID = {}
+    auctionItems, auctionBuyouts = {}, {}
 end
 
 local hooks = {

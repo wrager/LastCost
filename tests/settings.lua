@@ -48,9 +48,20 @@ function Settings.RegisterAddOnCategory(parent)
 end
 
 function CreateFrame()
+    local events = {}
     return {
-        RegisterEvent = function(_, event) assert(event) end,
-        RegisterUnitEvent = function(_, _, unit) assert(unit == "player") end,
+        RegisterEvent = function(_, name)
+            assert(type(name) == "string" and not events[name])
+            events[name] = true
+        end,
+        UnregisterEvent = function(_, name)
+            assert(type(name) == "string" and events[name])
+            events[name] = nil
+        end,
+        RegisterUnitEvent = function(self, name, unit)
+            assert(unit == "player")
+            self:RegisterEvent(name)
+        end,
         SetScript = function(_, _, fn) onEvent = fn end,
     }
 end

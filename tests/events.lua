@@ -11,8 +11,12 @@ function frame:SetScript(key, fn)
     onEvent = fn
 end
 function frame:RegisterEvent(event)
-    assert(not events[event])
+    assert(type(event) == "string" and not events[event])
     events[event] = true
+end
+function frame:UnregisterEvent(event)
+    assert(type(event) == "string" and events[event])
+    events[event] = nil
 end
 function frame:RegisterUnitEvent(event, unit)
     self:RegisterEvent(event)
@@ -83,7 +87,7 @@ loadEvents(addonName, ns)
 for _, suffix in ipairs({ "START", "SUCCEEDED", "INTERRUPTED", "FAILED", "FAILED_QUIET" }) do
     assert(events["UNIT_SPELLCAST_" .. suffix] == "player", suffix)
 end
-assert(events.UI_ERROR_MESSAGE, "Generic errors must reset pending auction buyouts")
+assert(not events.UI_ERROR_MESSAGE and not events.AUCTION_HOUSE_AUCTION_CREATED)
 assert(#queue == 0)
 fire("PLAYER_LOGIN")
 assert(registered == addonName)
@@ -91,14 +95,19 @@ assert(attachments == 1 and saved.version == 1 and not ns.batches and #queue == 
     "Login must initialize the store and hooks before opening a market or refreshing")
 assert(not saved["3:Beta Alliance"], "Login must not create a market using the fallback realm")
 fire("AUCTION_HOUSE_SHOW")
+assert(events.UI_ERROR_MESSAGE and events.AUCTION_HOUSE_AUCTION_CREATED)
 fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
 assert(#queue == 0, "Auction events before entering the world must not trigger a refresh")
 fire("AUCTION_HOUSE_CLOSED")
+assert(not events.UI_ERROR_MESSAGE and not events.AUCTION_HOUSE_AUCTION_CREATED)
 realms = { "Beta", "Alpha" }
 fire("PLAYER_ENTERING_WORLD")
 assert(ns.batches and ns.batches == saved["3:Alpha Alliance"] and not saved["3:Beta Alliance"])
 fire("AUCTION_HOUSE_SHOW")
+assert(events.UI_ERROR_MESSAGE and events.AUCTION_HOUSE_AUCTION_CREATED)
 fire("AUCTION_HOUSE_CLOSED")
+fire("AUCTION_HOUSE_CLOSED")
+assert(not events.UI_ERROR_MESSAGE and not events.AUCTION_HOUSE_AUCTION_CREATED)
 fire("BAG_UPDATE_DELAYED")
 fire("UNIT_SPELLCAST_SUCCEEDED", "player", "inactive", 101)
 assert(attachments == 1 and ns.batches and #queue == 1)

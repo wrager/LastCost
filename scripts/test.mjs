@@ -165,6 +165,10 @@ async function run(suite, locale) {
                 assert(type(name) == "string" and not events[name])
                 events[name] = true
               end,
+              UnregisterEvent = function(_, name)
+                assert(type(name) == "string" and events[name])
+                events[name] = nil
+              end,
             }
           end
           function fireAddonEvent(name, ...)

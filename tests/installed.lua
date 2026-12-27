@@ -131,10 +131,21 @@ db:SetPrice("gr:8211:7", 1200)
 
 local onItem, onEvent, pending
 function CreateFrame()
+    local events = {}
     return {
         SetScript = function(_, name, fn) assert(name == "OnEvent") onEvent = fn end,
-        RegisterEvent = function(_, name) assert(type(name) == "string") end,
-        RegisterUnitEvent = function(_, _, unit) assert(unit == "player") end,
+        RegisterEvent = function(_, name)
+            assert(type(name) == "string" and not events[name])
+            events[name] = true
+        end,
+        UnregisterEvent = function(_, name)
+            assert(type(name) == "string" and events[name])
+            events[name] = nil
+        end,
+        RegisterUnitEvent = function(self, name, unit)
+            assert(unit == "player")
+            self:RegisterEvent(name)
+        end,
     }
 end
 C_Timer = { After = function(delay, fn) assert(delay == 0 and not pending) pending = fn end }

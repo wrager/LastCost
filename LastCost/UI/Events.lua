@@ -1,6 +1,7 @@
 local _, ns = ...
 local frame = CreateFrame("Frame")
-local queued, loggedIn, inWorld, active, watchingAuctionator, auctionOpen
+local queued, loggedIn, inWorld, active, watchingAuctionator
+local auctionOpen = false
 local auctionator, blizzard = ns.AuctionatorAdapter, ns.BlizzardAdapter
 
 local function refresh()
@@ -36,12 +37,15 @@ local function connect()
     ns.ScheduleRefresh()
 end
 
-local events = {}
+local events, auctionEvents = {}, { AUCTION_HOUSE_AUCTION_CREATED = true }
 for event, fn in pairs(ns.CraftEvents) do events[event] = fn end
 local purchases = ns.PurchaseEvents
 for event, purchase in pairs(purchases) do
-    events[event] = function(...)
-        if purchase(...) then ns.ScheduleRefresh() end
+    if event ~= "AUCTION_HOUSE_CLOSED" then
+        auctionEvents[event] = true
+        events[event] = function(...)
+            if purchase(...) then ns.ScheduleRefresh() end
+        end
     end
 end
 
@@ -79,12 +83,18 @@ function events.ITEM_DATA_LOAD_RESULT(itemID, success)
 end
 
 function events.AUCTION_HOUSE_SHOW()
-    auctionOpen = true
+    if not auctionOpen then
+        auctionOpen = true
+        for event in pairs(auctionEvents) do frame:RegisterEvent(event) end
+    end
     ns.ScheduleRefresh()
 end
 
 function events.AUCTION_HOUSE_CLOSED()
-    auctionOpen = false
+    if auctionOpen then
+        auctionOpen = false
+        for event in pairs(auctionEvents) do frame:UnregisterEvent(event) end
+    end
     purchases.AUCTION_HOUSE_CLOSED()
     blizzard.close()
     auctionator.close()
@@ -102,9 +112,11 @@ frame:SetScript("OnEvent", function(_, event, ...)
     events[event](...)
 end)
 for event in pairs(events) do
-    if event:match("^UNIT_SPELLCAST_") then
-        frame:RegisterUnitEvent(event, "player")
-    else
-        frame:RegisterEvent(event)
+    if not auctionEvents[event] then
+        if event:match("^UNIT_SPELLCAST_") then
+            frame:RegisterUnitEvent(event, "player")
+        else
+            frame:RegisterEvent(event)
+        end
     end
 end

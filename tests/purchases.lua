@@ -247,6 +247,8 @@ local function buyCommodity(quantity, unitPrice, totalPrice)
     assert(fire("COMMODITY_PURCHASE_SUCCEEDED"))
 end
 
+assert(not fireAddonEvent("UI_ERROR_MESSAGE"))
+fire("AUCTION_HOUSE_SHOW")
 buyCommodity(3, 10, 30)
 local auctionRecord = record(item, 10, "auction")
 startCraft("standalone-auction")
@@ -295,6 +297,10 @@ for _, failure in ipairs({ "COMMODITY_PURCHASE_FAILED", "AUCTION_HOUSE_CLOSED" }
     quoteCommodity(2, 66, 132)
     fire(failure)
     ah.ConfirmCommoditiesPurchase(item, 2)
+    if failure == "AUCTION_HOUSE_CLOSED" then
+        assert(not fireAddonEvent("COMMODITY_PURCHASE_SUCCEEDED"))
+        fire("AUCTION_HOUSE_SHOW")
+    end
     assert(not fire("COMMODITY_PURCHASE_SUCCEEDED") and ns.GetRecord(item) == auctionRecord, failure)
 end
 quoteCommodity(3, 66, 220)
@@ -320,11 +326,12 @@ assert(not fire("AUCTION_HOUSE_SHOW_NOTIFICATION", auctionKinds.AuctionWon) and 
 
 searchResults[1] = { auctionID = 2, quantity = 3, itemKey = itemKey, buyoutAmount = 700 }
 fire("ITEM_SEARCH_RESULTS_ADDED", itemKey)
+searchResults[1] = { auctionID = 2 }
+searchResults[2] = { auctionID = 3, quantity = 2, itemKey = itemKey, buyoutAmount = 800 }
+fire("ITEM_SEARCH_RESULTS_ADDED", itemKey)
 ah.PlaceBid(2, 700)
 assert(fire("AUCTION_HOUSE_SHOW_NOTIFICATION", auctionKinds.AuctionWon))
 record(item, 700, "auction")
-searchResults[2] = { auctionID = 3, quantity = 2, itemKey = itemKey, buyoutAmount = 800 }
-fire("ITEM_SEARCH_RESULTS_ADDED", itemKey)
 ah.PlaceBid(3, 801)
 assert(fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 3))
 record(item, 800, "auction")
@@ -359,6 +366,10 @@ for _, rejection in ipairs({ "AUCTION_HOUSE_SHOW_ERROR", "UI_ERROR_MESSAGE", "AU
     "AUCTION_HOUSE_CLOSED" }) do
     ah.PlaceBid(4, 900)
     fire(rejection, auctionKinds.BidPlaced)
+    if rejection == "AUCTION_HOUSE_CLOSED" then
+        assert(not fireAddonEvent("AUCTION_HOUSE_PURCHASE_COMPLETED", 4))
+        fire("AUCTION_HOUSE_SHOW")
+    end
     assert(not fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 4) and ns.GetRecord(item) == auctionRecord, rejection)
 end
 ah.PlaceBid(4, 900)
