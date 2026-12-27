@@ -18,30 +18,19 @@ function ns.FormatProfit(amount, mark, moneyText, suffix)
     return sign .. moneyText(math.abs(amount)) .. (suffix and (" " .. suffix) or "")
 end
 
-function ns.CostAndThreshold(itemID)
-    local _, cost = ns.GetRecord(itemID)
-    if cost then return cost, ns.ValidPrice(cost + math.ceil(cost / (AH_FEE_DIVISOR - 1))) end
-end
-
 function ns.SaleResult(price, cost, quantity)
-    local gross, materials = price * quantity, cost * quantity
-    if not ns.ValidPrice(gross) or not ns.ValidPrice(materials) then return end
-    local fee = math.ceil(gross / AH_FEE_DIVISOR)
-    local profit = gross - fee - materials
-    return profit, profit > 0 and "+" or profit < 0 and "-" or "=", fee
+    local gross = price * quantity
+    local profit = gross - math.ceil(gross / AH_FEE_DIVISOR) - cost * quantity
+    return profit, profit > 0 and "+" or profit < 0 and "-" or "="
 end
 
-function ns.QuoteAt(itemID, buyout)
-    local cost, threshold = ns.CostAndThreshold(itemID)
-    buyout = ns.WholeCopper(buyout)
-    if not cost or not buyout then return end
-    local profit, mark, fee = ns.SaleResult(buyout, cost, 1)
-    return {
-        cost = cost, threshold = threshold, price = buyout, profit = profit,
-        mark = mark, fee = fee,
-    }
+function ns.QuoteAt(cost, buyout)
+    if not buyout then return end
+    local profit, mark = ns.SaleResult(buyout, cost, 1)
+    return { cost = cost, price = buyout, profit = profit, mark = mark }
 end
 
 function ns.GetQuote(itemID, itemLink)
-    if ns.CostAndThreshold(itemID) then return ns.QuoteAt(itemID, ns.AuctionPrice(itemID, itemLink)) end
+    local record = ns.GetRecord(itemID)
+    if record then return ns.QuoteAt(record.cost, ns.AuctionPrice(itemID, itemLink)) end
 end

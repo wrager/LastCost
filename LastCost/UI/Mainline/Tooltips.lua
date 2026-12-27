@@ -150,12 +150,13 @@ local function compactCost(record, cost)
 end
 
 local function showRecord(tip, rows)
-    local record, cost = ns.GetRecord(rows.itemID)
+    local record = ns.GetRecord(rows.itemID)
     if not record then return 0 end
     if #rows == 0 and tip:NumLines() > 0 and tip.AddLine then
         tip:AddLine(" ")
         rows.spacer = tip:GetLeftLine(tip:NumLines())
     end
+    local cost = record.cost
     local source = ns.SourceLabel(record.source)
     if not IsShiftKeyDown() then
         writeRow(tip, rows, 1, source, compactCost(record, cost))
@@ -164,7 +165,7 @@ local function showRecord(tip, rows)
 
     local link = rows.itemLink or hoveredLink(tip, rows.itemID)
     local total = bagTotal(rows.itemID, link)
-    local materials = total and total > 1 and ns.ValidPrice(cost * total)
+    local materials = total and total > 1 and cost * total
     writeRow(tip, rows, 1, source, amounts(money(cost), materials and money(materials), total))
     local count = 1
     local dateText = ns.CraftDate(record.date)
@@ -176,7 +177,7 @@ local function showRecord(tip, rows)
         detail.left:SetTextColor(r or 1, g or 1, b or 1)
         detail.right:SetTextColor(0.65, 0.65, 0.65)
     end
-    local quote = ns.GetQuote(rows.itemID, link)
+    local quote = ns.QuoteAt(cost, ns.AuctionPrice(rows.itemID, link))
     if not quote then return count end
 
     local profit, mark

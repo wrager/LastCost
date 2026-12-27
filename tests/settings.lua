@@ -69,7 +69,7 @@ assert(registeredControls.dropdown == controls.priority)
 assert(hint() == ns.Text.pricePriorityHint .. "\n" .. ns.Text.statusInactive)
 assert(not ns.batches)
 fire("PLAYER_ENTERING_WORLD")
-assert(ns.GetRecord(2841) == saved[2841] and ns.QuoteAt(2841, 314).profit == 50)
+assert(ns.GetRecord(2841) == saved[2841] and ns.QuoteAt(saved[2841].cost, 314).profit == 50)
 pending()
 pending = nil
 assert(not forecast, "Automatic market quotes require a pricing addon")

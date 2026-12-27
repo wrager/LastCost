@@ -14,7 +14,7 @@ local function product(info, count)
     if not info or not ns.ItemID(count) then return end
     local itemID = ns.ItemID(info.itemID)
     local link = ns.MatchingLink(itemID, info.itemLink)
-    if link and ns.CostAndThreshold(itemID) then return itemID, link end
+    if link then return itemID, link end
 end
 
 local function showPrice()
@@ -65,9 +65,12 @@ local scanListener = {}
 local function auctionQuote(data)
     if not data or data.cancelled then return end
     local id = data.itemKey and ns.ItemID(data.itemKey.itemID)
-    if not id or not ns.CostAndThreshold(id) then return end
+    if not id then return end
     local scanned = scanPrices[data.id]
-    if scanned ~= nil then return ns.QuoteAt(id, scanned) end
+    if scanned ~= nil then
+        local record = ns.GetRecord(id)
+        return record and ns.QuoteAt(record.cost, scanned)
+    end
     local link = ns.MatchingLink(id, data.itemLink)
     if ns.Readable(data.itemLink) and not link then return end
     return ns.GetQuote(id, link)

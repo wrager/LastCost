@@ -187,7 +187,7 @@ onItem(purchased, purchased.data)
 for _, record in ipairs({
     { source = "vendor", player = "Test-Alpha", class = "MAGE", text = colored },
     { source = "auction", player = "Test Smith", class = "UNKNOWN", date = now, text = "Test " .. badge(0) .. " " },
-    { source = "vendor", player = "Test", date = 1e25, text = "Test " },
+    { source = "vendor", player = "Test", date = "unknown", text = "Test " },
     { source = "auction", text = "" },
 }) do
     ns.SaveRecord(104, 50, record.source, record.date, record.player, record.class)
@@ -258,12 +258,7 @@ ns.SaveRecord(101, 1, "craft", now + 60)
 ns.RefreshTooltips()
 assert(bag:NumLines() == 6 and bag:value(last) == amount(1))
 assert(bag:GetLeftLine(2).shown and bag:GetLeftLine(2).text == " ")
-for _, dateValue in ipairs({ 1e25, 0, 0/0, "unknown", hidden }) do
-    ns.batches[101].date = dateValue
-    ns.RefreshTooltips()
-    assert(bag:visible() == 5 and bag:value(last) == amount(1))
-end
-ns.batches[101].date = nil
+ns.SaveRecord(101, 1, "craft")
 ns.RefreshTooltips()
 assert(bag:visible() == 5)
 local reused = bag:GetLeftLine(5)
@@ -350,11 +345,6 @@ expectTotal("+<1408>", 28)
 contents[0][1].hyperlink = "item:2841::::::::::::1"
 assert(update() == 3 and bars:value(last) == amount(248) and bars:value(profit) == unitEstimate(50, 248))
 bars.data.hyperlink, contents[0][1].hyperlink = nil, nil
-local maxCost = 2^53 - 1
-ns.SaveRecord(2841, maxCost, "craft", now)
-assert(update() == 3 and bars:value(last) == amount(maxCost), "Omit imprecise totals")
-assert(bars:value(profit) == unitEstimate(298 - maxCost, maxCost))
-ns.SaveRecord(2841, 248, "craft", now)
 
 contents[5] = {}
 assert(update() == 3)
@@ -368,9 +358,6 @@ checkProfit(bars, 3, marked(both(estimate(0, 248), "+<1>", 2), "+"))
 prices[2841] = 261
 assert(update() == 3)
 checkProfit(bars, 3, marked(both(estimate(-1, 248), "-<1>", 2), "-"))
-prices[2841] = maxCost
-assert(update() == 3 and bars:value(last) == both(amount(248), "<496>", 2))
-assert(bars:value(profit) == unitEstimate(ns.SaleResult(maxCost, 248, 1), 248))
 
 prices[2841] = 314
 contents[0][1].stackCount = 14

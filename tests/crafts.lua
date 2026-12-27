@@ -359,16 +359,6 @@ plan.quantityMin, plan.quantityMax = 1, 3
 craft("one-to-three")
 assert(cost() == 600, "Use the midpoint for a yield of 1 to 3 parts")
 
-slots[1].quantityRequired, ah[1] = 2, 2^53 - 1
-craft("inexact-total")
-assert(cost() == 600, "An unsafe reagent total must not replace the previous cost")
-ah[1] = 1200
-craft("safe-total")
-assert(cost() == 1200)
-slots[1].quantityRequired, ah[1] = 1001, 99999999999
-craft("half-copper")
-assert(cost() == 50049999999500, "Round a large unit cost ending in half a copper up")
-
 saved = batch()
 C_TradeSkillUI.GetRecipeInfo = nil
 success("missing-info")

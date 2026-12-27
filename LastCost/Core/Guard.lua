@@ -30,8 +30,7 @@ function ns.CurrentPlayer()
 end
 
 function ns.ShortName(fullName)
-    fullName = ns.Readable(fullName)
-    if type(fullName) == "string" then return fullName:match("^([^%s%-]+)") end
+    return fullName and fullName:match("^([^%s%-]+)")
 end
 
 function ns.ItemID(value)

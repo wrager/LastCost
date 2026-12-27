@@ -4,12 +4,12 @@ local function quote() return ns.GetQuote(id) end
 
 assert(not quote())
 ns.OpenMarket("Test")
-assert(not quote() and not ns.CostAndThreshold(id))
+assert(not quote())
 ns.SaveRecord(id, 15000)
 Auctionator = { API = { v1 = {
     GetAuctionPriceByItemID = function(caller, item)
-        assert(caller == addonName and item == id)
         reads = reads + 1
+        assert(caller == addonName and item == id)
         return price
     end,
 } } }
@@ -19,20 +19,19 @@ for _, row in ipairs({
     price = row[1]
     local q = quote()
     assert(q.mark == row[2] and q.profit == row[3], price)
-    assert(q.price == price and q.cost == 15000 and q.threshold == 15790)
+    assert(q.price == price and q.cost == 15000)
 end
 ns.SaveRecord(id, 19)
 price = 21
-assert(quote().threshold == 20 and quote().profit == 0 and quote().mark == "=")
+assert(quote().profit == 0 and quote().mark == "=")
 ns.SaveRecord(id, 20)
-assert(quote().threshold == 22 and quote().profit == -1 and quote().mark == "-")
-local batch = ns.GetRecord(id)
+assert(quote().profit == -1 and quote().mark == "-")
 
 local secret = {}
 issecretvalue = function(value) return value == secret end
 local blocked = {}
 canaccesstable = function(value) return value ~= blocked end
-assert(ns.ReadableTable(batch) == batch and not ns.ReadableTable(secret) and not ns.ReadableTable(blocked))
+assert(not ns.ReadableTable(secret) and not ns.ReadableTable(blocked))
 assert(not ns.ReadableTable(42) and not ns.ReadableTable(nil))
 local link = "|Hitem:2841|h[Bronze Bar]|h"
 assert(ns.LinkItemID(link) == id and ns.MatchingLink(id, link) == link)
@@ -42,16 +41,13 @@ assert(not ns.LinkItemID("questitem:2841") and not ns.LinkItemID("item:2841abc")
 for _, bad in ipairs({ -1, 0, 1.5, "2841", 2147483648, math.huge, secret }) do
     assert(ns.GetQuote(bad) == nil)
 end
-local maximum = 2^53 - 1
-assert(ns.WholeCopper(maximum) == maximum and ns.ValidPrice(0.07) == 0.07)
-assert(not ns.WholeCopper(1e308) and not ns.ValidPrice(maximum + 1), "Prices must fit in exact copper")
-for _, value in ipairs({ 0, -1, 21.5, math.huge, 0 / 0, "21", secret, 2^53 }) do
+assert(ns.ValidPrice(0.07) == 0.07)
+for _, value in ipairs({ 0, -1, 21.5, math.huge, 0 / 0, "21", secret }) do
     price = value
     assert(not quote())
 end
 price = nil
-local cost, threshold = ns.CostAndThreshold(id)
-assert(not quote() and cost == 20 and threshold == 22)
+assert(not quote() and ns.GetRecord(id).cost == 20)
 price, reads = 23, 0
 local q = quote()
 assert(q.mark == "+" and q.profit == 1 and reads == 1)
@@ -69,20 +65,14 @@ assert(ns.InlineMarker("=") == "|cffc2c2c2=|r")
 
 local largeProfit, largeMark = ns.SaleResult(99999999940, 94999999943, 4999)
 assert(largeProfit == 0 and largeMark == "=", "Large sale at break-even returned " .. largeProfit)
-assert(not ns.SaleResult(maximum, 1, 2) and not ns.SaleResult(1, maximum, 2))
-ns.SaveRecord(id, maximum)
-local largeCost, largeThreshold = ns.CostAndThreshold(id)
-assert(largeCost == maximum and not largeThreshold, "Keep the cost when the threshold exceeds exact copper")
 
 for _, row in ipairs({
     { 314, 1, 50, "+" }, { 314, 14, 704, "+" }, { 314, 28, 1408, "+" },
     { 262, 1, 0, "=" }, { 262, 2, 1, "+" }, { 261, 2, -1, "-" }, { 240, 1, -20, "-" },
 }) do
-    local profit, mark, fee = ns.SaleResult(row[1], 248, row[2])
+    local profit, mark = ns.SaleResult(row[1], 248, row[2])
     assert(profit == row[3] and mark == row[4])
-    assert(fee == (row[1] - 248) * row[2] - profit)
 end
-assert(ns.QuoteAt(id, 314).fee == 16)
 
 assert(ns.VariantKey(2841, "item:2841") == "2841")
 assert(ns.VariantKey(2841, "|cnIQ1:|Hitem:2841::::::::32:1490:::::::::|h[Bronze Bar]|h|r") == "2841")

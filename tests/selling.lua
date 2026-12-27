@@ -102,9 +102,6 @@ assert(totalCost.hidden and totalProfit.hidden and not percent.hidden)
 assert(costLabel.text == ns.Text.sourceVendor)
 checkPercent(450, 1450, "+")
 checkColumns()
-ns.ShowAuctionatorSale(title, 2847, 2^53 - 1, 2)
-assert(profit.hidden and profitLabel.hidden and not cost.hidden, "Hide unsafe totals but keep the unit cost")
-assert(totalProfit.hidden and percent.hidden)
 local name = title.Text
 title.Text = nil
 form:UpdateSalesPrice(2000)

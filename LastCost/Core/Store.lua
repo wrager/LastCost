@@ -10,13 +10,12 @@ function ns.InitStore()
     end
 end
 
-local function batchCost(batch)
-    if type(batch) == "table" and batch.complete ~= false then return ns.WholeCopper(batch.cost) end
+local function name(value)
+    if type(value) == "string" and value ~= "" then return value end
 end
 
-local function name(value)
-    value = ns.Readable(value)
-    if type(value) == "string" and value ~= "" then return value end
+local function recordDate(value)
+    if type(value) == "number" and value > 0 and value < 4e9 then return value end
 end
 
 function ns.OpenMarket(market)
@@ -29,8 +28,9 @@ function ns.OpenMarket(market)
     local batches = LastCostDB[market]
     if batches == ns.batches then return end
     for key, batch in pairs(batches) do
-        if ns.ItemID(key) and batchCost(batch) then
+        if ns.ItemID(key) and type(batch) == "table" and batch.complete ~= false and ns.WholeCopper(batch.cost) then
             if not VALID_SOURCES[batch.source] then batch.source = "craft" end
+            batch.date = recordDate(batch.date)
             batch.player = name(batch.player) or name(batch.crafter)
             batch.class = name(batch.class) or name(batch.crafterClass)
             batch.complete = nil
@@ -44,23 +44,15 @@ function ns.OpenMarket(market)
 end
 
 function ns.GetRecord(itemID)
-    itemID = ns.ItemID(itemID)
-    local batch = itemID and type(ns.batches) == "table" and ns.batches[itemID]
-    local cost = batchCost(batch)
-    if cost then return batch, cost end
-    return nil
+    return ns.batches and ns.batches[itemID]
 end
 
 function ns.SaveRecord(itemID, cost, source, timestamp, player, class)
-    itemID = ns.ItemID(itemID)
-    if not itemID or type(ns.batches) ~= "table" then return end
-    cost = ns.WholeCopper(cost)
-    if not cost then return end
-    timestamp = ns.Readable(timestamp)
+    if not ns.batches or not ns.ItemID(itemID) or not ns.WholeCopper(cost) then return end
     ns.batches[itemID] = {
         cost = cost,
         source = VALID_SOURCES[source] and source or "craft",
-        date = type(timestamp) == "number" and timestamp > 0 and timestamp < math.huge and timestamp or nil,
+        date = recordDate(timestamp),
         player = name(player),
         class = name(class),
     }

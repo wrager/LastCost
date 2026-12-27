@@ -146,7 +146,7 @@ assert(not ns.GetRecord(item))
 bagStack(4, 1, item, 3)
 fire("BAG_UPDATE_DELAYED")
 local vendorRecord = record(item, 90, "vendor")
-assert(ns.QuoteAt(item, 100).profit == 5 and not ns.GetQuote(item))
+assert(ns.QuoteAt(vendorRecord.cost, 100).profit == 5 and not ns.GetQuote(item))
 
 BuyMerchantItem(2)
 fireAddonEvent("MERCHANT_CLOSED")
@@ -339,7 +339,7 @@ ah.PlaceBid(5, 1200)
 assert(fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 5))
 auctionRecord = record(item, 1200, "auction")
 
-for _, invalidID in ipairs({ 0, 2^53, 1.5, "2", hidden }) do
+for _, invalidID in ipairs({ 0, 1.5, "2", hidden }) do
     searchResults[1] = { auctionID = invalidID, itemKey = itemKey, buyoutAmount = 1400 }
     fire("ITEM_SEARCH_RESULTS_ADDED", itemKey)
     ah.PlaceBid(invalidID, 1400)

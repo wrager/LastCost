@@ -67,7 +67,8 @@ end
 function ns.ShowAuctionatorSale(anchor, itemID, buyout, quantity)
     local display = displays[anchor] or makeDisplay(anchor, true)
     local costLabel, unitCost, profitLabel, unitProfit, totalCost, totalProfit, percent = unpack(display)
-    local record, cost = ns.GetRecord(itemID)
+    local record = ns.GetRecord(itemID)
+    local cost = record and record.cost
     if not cost then
         for _, label in ipairs(display) do label:Hide() end
         fitName(anchor, display)
@@ -75,7 +76,7 @@ function ns.ShowAuctionatorSale(anchor, itemID, buyout, quantity)
     end
     quantity = ns.ItemID(quantity)
     buyout = ns.WholeCopper(buyout)
-    local materials = quantity and ns.ValidPrice(cost * quantity)
+    local materials = quantity and cost * quantity
     local multiple = materials ~= nil and quantity > 1
     local amount, mark
     if materials and buyout then amount, mark = ns.SaleResult(buyout, cost, quantity) end
@@ -111,7 +112,8 @@ end
 
 function ns.ShowSale(anchor, itemID, buyout, quantity)
     local costLabel, costValue, profitLabel, profitValue = unpack(displays[anchor] or makeDisplay(anchor))
-    local record, cost = ns.GetRecord(itemID)
+    local record = ns.GetRecord(itemID)
+    local cost = record and record.cost
     quantity = ns.ItemID(quantity)
     buyout = ns.WholeCopper(buyout)
     local amount, mark

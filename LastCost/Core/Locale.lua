@@ -139,30 +139,16 @@ function ns.FormatPercent(profit, materials)
     return sign .. value:gsub("[.,]", ns.Text.decimal or ".") .. "%"
 end
 
-local function validTimestamp(ts)
-    ts = ns.Readable(ts)
-    if type(ts) ~= "number" or not (ts > 0 and ts <= 4102444800) then return end
-    local ok, t = pcall(date, "*t", ts)
-    if ok and type(t) == "table" and type(t.month) == "number" and t.month >= 1 and t.month <= 12
-        and type(t.day) == "number" and type(t.hour) == "number" and type(t.min) == "number" then
-        return t
-    end
-end
-
 function ns.AgeBadge(timestamp)
-    if not validTimestamp(timestamp) then return nil end
+    if not timestamp then return nil end
     local days = math.max(0, math.floor((time() - timestamp) / 86400))
     return "(" .. string.format(ns.Text.age, days) .. ")"
 end
 
 function ns.CraftDate(timestamp)
-    local t = validTimestamp(timestamp)
-    if not t then return nil end
-    local day
-    if ns.Text.monthDay then
-        day = string.format(ns.Text.monthDay, t.month, t.day)
-    else
-        day = t.day .. (ns.Text.daySuffix or " ") .. ns.Text.months[t.month]
-    end
+    if not timestamp then return nil end
+    local t = date("*t", timestamp)
+    local day = ns.Text.monthDay and string.format(ns.Text.monthDay, t.month, t.day)
+        or (t.day .. (ns.Text.daySuffix or " ") .. ns.Text.months[t.month])
     return day .. string.format(" %02d:%02d", t.hour, t.min)
 end

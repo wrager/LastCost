@@ -75,7 +75,7 @@ function events.MODIFIER_STATE_CHANGED(key)
 end
 
 function events.ITEM_DATA_LOAD_RESULT(itemID, success)
-    if ns.Readable(success) and ns.CostAndThreshold(itemID) then ns.ScheduleRefresh() end
+    if ns.Readable(success) and ns.GetRecord(ns.ItemID(itemID)) then ns.ScheduleRefresh() end
 end
 
 function events.AUCTION_HOUSE_SHOW()
