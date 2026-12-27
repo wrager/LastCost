@@ -12,7 +12,7 @@ end
 local function makeDisplay(anchor, title)
     local function label()
         local text = anchor:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        if text.SetWordWrap then text:SetWordWrap(false) end
+        text:SetWordWrap(false)
         return text
     end
     local costLabel, costValue, profitLabel, profitValue = label(), label(), label(), label()
@@ -31,7 +31,7 @@ end
 
 local function fitName(anchor, display, left)
     local name = anchor.Text
-    if not name or not name.GetUnboundedStringWidth or not name.CanWordWrap then return end
+    if not name then return end
     local available = left and math.max(1, anchor:GetWidth() + left - 9)
     if available and name:GetUnboundedStringWidth() > available then
         if display.wrap == nil then display.wrap = name:CanWordWrap() or false end
@@ -106,7 +106,7 @@ local function createMarker(button, inRow)
         arrow:Hide()
         equal:Hide()
     end
-    if hooksecurefunc and type(button.SetItemInfo) == "function" then hooksecurefunc(button, "SetItemInfo", hide) end
+    if type(button.SetItemInfo) == "function" then hooksecurefunc(button, "SetItemInfo", hide) end
     local marker = { arrow = arrow, equal = equal, hide = hide }
     markers[button] = marker
     return marker

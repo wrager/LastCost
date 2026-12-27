@@ -56,12 +56,9 @@ function hooksecurefunc(owner, method, fn)
     end
 end
 ns.OpenMarket("3:Alpha Alliance")
-ns.AttachCrafts()
-assert(not hooked, "Craft hooks require callable APIs")
 function C_TradeSkillUI.CraftRecipe(...)
     if onCraftCall then onCraftCall(...) end
 end
-function C_TradeSkillUI.CraftEnchant() end
 ns.AttachCrafts()
 ns.AttachCrafts()
 assert(hooked)
@@ -231,38 +228,16 @@ begin(otherRecipe, 1)
 success("second-in-series")
 assert(cost() == 40, "The second craft in a series must keep optional reagents despite mid-cast clicks")
 
-local secret, blocked = {}, { choices[1] }
-local closed = setmetatable({}, { __index = function() error("Inaccessible schematic data") end })
+local secret = {}
 function issecretvalue(value) return value == secret end
-function canaccesstable(value) return value ~= blocked and value ~= closed end
-local original = plan
 saved = batch()
-for _, field in ipairs({ "plan", "output", "slots", "slot", "required", "options", "first" }) do
-    local options = field == "options" and closed or { field == "first" and closed or { itemID = 2 } }
-    local slot = { required = field == "required" and secret or true, quantityRequired = 1, reagents = options }
-    plan = field == "plan" and closed or {
-        outputItemID = field == "output" and secret or item, quantityMin = 1, quantityMax = 1,
-        reagentSlotSchematics = field == "slots" and closed or { slots[1], field == "slot" and closed or slot },
-    }
-    craft("inaccessible-" .. field)
-    assert(batch() == saved, "Unreadable recipe data must preserve the previous estimate: " .. field)
-end
-plan = original
+e.UNIT_SPELLCAST_SUCCEEDED("player", secret, secret)
+assert(batch() == saved)
 begin(nil, "bad", "bad")
-begin(secret, secret, secret)
 begin(recipe, "bad", "bad")
 success("invalid-arguments")
 assert(cost() == 29)
-saved = batch()
-begin(recipe, 1, blocked)
-e.UNIT_SPELLCAST_INTERRUPTED("player", "blocked-cancel", recipe)
-assert(batch() == saved, "An interrupted craft with unreadable choices must keep the previous estimate")
-for index, selection in ipairs({ blocked, secret }) do
-    begin(recipe, 1, selection)
-    success("blocked-selection-" .. index)
-    assert(batch() == saved, "An unreadable selection must preserve the previous estimate")
-end
-craft("flat", { "bad", secret, { quantity = secret, dataSlotIndex = 3, itemID = 3 },
+craft("flat", { "bad", { quantity = 0, dataSlotIndex = 3, itemID = 3 },
     { dataSlotIndex = 3, itemID = 3, quantity = 1 } })
 assert(cost() == 40, "Keep the flat selection after skipping invalid choices")
 
@@ -358,10 +333,3 @@ assert(cost() == 600, "Two parts made from 12s of materials cost 6s each")
 plan.quantityMin, plan.quantityMax = 1, 3
 craft("one-to-three")
 assert(cost() == 600, "Use the midpoint for a yield of 1 to 3 parts")
-
-saved = batch()
-C_TradeSkillUI.GetRecipeInfo = nil
-success("missing-info")
-C_TradeSkillUI = nil
-success("missing-api")
-assert(batch() == saved)

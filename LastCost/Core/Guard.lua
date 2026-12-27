@@ -19,12 +19,12 @@ function ns.ReadableTable(value)
 end
 
 function ns.CurrentPlayer()
-    local player = GetUnitName and ns.Readable(GetUnitName("player", true))
+    local player = ns.Readable(GetUnitName("player", true))
     if type(player) ~= "string" or player == "" then
-        player = UnitName and ns.Readable(UnitName("player"))
+        player = ns.Readable(UnitName("player"))
         if type(player) ~= "string" or player == "" then player = nil end
     end
-    local class = UnitClass and ns.Readable(select(2, UnitClass("player")))
+    local class = ns.Readable(select(2, UnitClass("player")))
     if type(class) ~= "string" or class == "" then class = nil end
     return player, class
 end

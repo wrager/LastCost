@@ -71,12 +71,6 @@ ns.SaveRecord(sword, 1450, "auction")
 item.PriceInput.value = 1526
 item:UpdateTotalPrice()
 checkDisplay(item, 1450, -1, 1, "auction")
-local hidden = {}
-function issecretvalue(value) return value == hidden end
-item.visible = hidden
-adapter.refresh(item)
-checkDisplay(item)
-item.visible = true
 checkDisplay(commodity)
 item.bid, item.PriceInput.value = 900, 0
 item:UpdateTotalPrice()

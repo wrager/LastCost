@@ -13,22 +13,6 @@ assert(not ns.HasPrices() and not ns.HasAuctionator() and not ns.HasTSM())
 assert(not ns.AuctionPrice(2841) and not ns.ReagentPrice(2841))
 assert(ns.MarketKey() == "3:Alpha Alliance")
 assert(realms[1] == "Beta")
-local hidden = {}
-local closed = setmetatable({}, { __index = function() error("Closed realm list") end })
-function canaccesstable(value) return value ~= closed end
-function issecretvalue(value) return value == hidden end
-realms = closed
-assert(not ns.MarketKey())
-realms = { "Beta", hidden }
-assert(not ns.MarketKey())
-realms = { hidden, "Alpha" }
-assert(not ns.MarketKey())
-for _, name in ipairs({ "GetCurrentRegion", "UnitFactionGroup" }) do
-    local original = _G[name]
-    _G[name] = nil
-    assert(not ns.MarketKey())
-    _G[name] = original
-end
 realms = {}
 assert(ns.MarketKey() == "3:Beta Alliance")
 faction, region = "Horde", 1
@@ -39,19 +23,10 @@ faction, region = "Alliance", 3
 
 local rules = { PvPRuleset = 1, RPRuleset = 2, HardcoreRuleset = 3 }
 local active = {}
-function RegionalUniqueNamesEnabled() return true end
-assert(ns.MarketKey() == "3:Beta Alliance")
-realms = { "Beta", "Alpha" }
-C_GameRules = {}
-assert(ns.MarketKey() == "3:Alpha Alliance")
-C_GameRules.IsGameRuleActive = function(rule) return active[rule] or false end
-assert(ns.MarketKey() == "3:Alpha Alliance")
 Enum = { GameRule = rules }
-for _, rule in pairs(rules) do
-    active[rule] = hidden
-    assert(not ns.MarketKey(), "Unreadable rule must not select a different market")
-    active[rule] = nil
-end
+C_GameRules = { IsGameRuleActive = function(rule) return active[rule] or false end }
+function RegionalUniqueNamesEnabled() return true end
+realms = { "Beta", "Alpha" }
 assert(ns.MarketKey() == "3:PvE Alliance")
 active[rules.HardcoreRuleset] = true
 assert(ns.MarketKey() == "3:HC Alliance")

@@ -22,7 +22,7 @@ function ns.InitSettings()
 end
 
 function ns.RegisterSettings()
-    if registered or not Settings then return end
+    if registered then return end
     local category = Settings.RegisterVerticalLayoutCategory(addonName)
     local priority = Settings.RegisterAddOnSetting(category, addonName .. "_priority", "priority",
         LastCostSettings, "string", ns.Text.pricePriority, "Auctionator")

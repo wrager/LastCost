@@ -2,7 +2,7 @@ local _, ns = ...
 local anchors = {}
 
 local function showSale(form)
-    local item = ns.Readable(form:IsVisible()) and ns.Readable(form:GetItem())
+    local item = form:IsVisible() and form:GetItem()
     local id = item and item:IsValid() and ns.ItemID(C_Item.GetItemID(item))
     if not id then
         ns.ShowSale(anchors[form], nil)
@@ -16,7 +16,7 @@ local function watchSale(form)
     if not form or not form.GetItem or not form.GetQuantity or not form.UpdateTotalPrice
         or not form.PriceInput or not form.PriceInput.GetAmount then return end
     if not anchors[form] then
-        if InCombatLockdown and InCombatLockdown() then return end
+        if InCombatLockdown() then return end
         local anchor = CreateFrame("Frame", nil, form)
         anchor:SetSize(320, 32)
         -- The space below Post shrinks when both quantity and bid are shown.

@@ -5,7 +5,6 @@ end
 local addonName, ns = ...
 assert(addonName == "LastCost")
 
-ns.AttachTooltips()
 local onItem
 Enum = { TooltipDataType = { Item = 0 } }
 TooltipDataProcessor = {
@@ -221,10 +220,6 @@ assert(bag:NumLines() == 6 and bag:value(last) == amount(1450))
 checkProfit(bag, 6, unitEstimate(103050, 1450))
 checkDetail(bag, 5, " ", made)
 ns.SaveRecord(101, 1450, "craft", now, "Smith", "UNKNOWN")
-ns.RefreshTooltips()
-checkDetail(bag, 5, "Smith", made)
-GetClassColor = nil
-ns.SaveRecord(101, 1450, "craft", now, "Smith", "MAGE")
 ns.RefreshTooltips()
 checkDetail(bag, 5, "Smith", made)
 assert(bag:value("Seller") == "Banker" and bag:GetLeftLine(1).text == hidden)
@@ -453,7 +448,8 @@ for _, bad in ipairs({ hidden, -1, "bad", false, 0, 1.5 }) do
     source = { getterName = "GetInboxItem", getterArgs = { 7, bad } }
     assert(update() == 3 and bars:value(profit) == eagleUnit, "Do not substitute the first attachment")
 end
-source, C_Item = nil, nil
+source = nil
+function C_Item.GetItemInfoInstant(id) return id, nil, nil, "" end
 bars.data.hyperlink = bear
 assert(update() == 3 and bars:value(profit) == bearTotal)
 contents[0][2].hyperlink = nil

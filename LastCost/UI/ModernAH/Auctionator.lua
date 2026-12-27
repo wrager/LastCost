@@ -5,7 +5,7 @@ local view, form, titleArea, database
 local marked = setmetatable({}, { __mode = "k" })
 
 local function hook(owner, method, fn)
-    if hooksecurefunc and owner and type(owner[method]) == "function" then
+    if owner and type(owner[method]) == "function" then
         hooksecurefunc(owner, method, fn)
     end
 end
@@ -18,7 +18,7 @@ local function product(info, count)
 end
 
 local function showPrice()
-    if not form or not ns.Readable(form:IsVisible()) then return end
+    if not form or not form:IsVisible() then return end
     local info = form.itemInfo
     local id = info and product(info, info.count)
     ns.ShowSale(titleArea, id, form.Price:GetAmount(), form.Quantity:GetNumber(), true)
@@ -47,7 +47,7 @@ local function mark(target, quote, inRow)
 end
 
 local function showList()
-    if not view or not ns.Readable(view:IsVisible()) then return end
+    if not view or not view:IsVisible() then return end
     for _, group in ipairs(view.groups or {}) do
         for _, button in ipairs(group.buttons or {}) do
             local info = button.itemInfo
@@ -72,7 +72,7 @@ local function auctionQuote(data)
         return record and ns.QuoteAt(record.cost, scanned)
     end
     local link = ns.MatchingLink(id, data.itemLink)
-    if ns.Readable(data.itemLink) and not link then return end
+    if data.itemLink and not link then return end
     return ns.GetQuote(id, link)
 end
 
@@ -81,7 +81,7 @@ local function showAuction(row)
 end
 
 local function showAuctions()
-    if cancelling and ns.Readable(cancelling:IsVisible()) then
+    if cancelling and cancelling:IsVisible() then
         cancelling.ScrollArea.ScrollBox:ForEachFrame(showAuction)
     end
 end
@@ -99,7 +99,6 @@ function scanListener:ReceiveEvent(event, auctionID, _, minimum)
     if event == Auctionator.Cancelling.Events.UndercutScanStart then
         scanPrices = {}
     else
-        auctionID = ns.Readable(auctionID)
         if type(auctionID) ~= "number" or auctionID <= 0 or auctionID % 1 ~= 0 then return end
         -- A scanned listing without a buyout must not reuse a stale database price.
         scanPrices[auctionID] = ns.WholeCopper(minimum) or false
@@ -122,7 +121,7 @@ local function attachCancelling(frame)
 end
 
 local function priceChanged()
-    if view and view.IsVisible and ns.Readable(view:IsVisible()) or cancelling and ns.Readable(cancelling:IsVisible()) then
+    if view and view:IsVisible() or cancelling and cancelling:IsVisible() then
         ns.ScheduleRefresh()
     end
 end

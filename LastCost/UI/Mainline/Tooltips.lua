@@ -32,10 +32,8 @@ end
 
 local function bagVariant(itemID, link)
     if link then return ns.VariantKey(itemID, link) end
-    if C_Item and C_Item.GetItemInfoInstant then
-        local equipSlot = ns.Readable(select(4, C_Item.GetItemInfoInstant(itemID)))
-        if equipSlot ~= "" then return end
-    end
+    local equipSlot = ns.Readable(select(4, C_Item.GetItemInfoInstant(itemID)))
+    if equipSlot ~= "" then return end
     return tostring(itemID)
 end
 
@@ -74,11 +72,11 @@ local function hoveredLink(tip, itemID)
         return ns.MatchingLink(itemID, link)
     elseif getter == "GetHyperlink" then
         return ns.MatchingLink(itemID, first)
-    elseif getter == "GetInboxItem" and GetInboxItemLink and ns.ItemID(first) then
+    elseif getter == "GetInboxItem" and ns.ItemID(first) then
         if not ns.IsReadable(args[2]) then return end
         local index = second == nil and 1 or ns.ItemID(second)
         if index then return ns.MatchingLink(itemID, GetInboxItemLink(first, index)) end
-    elseif getter == "GetSendMailItem" and GetSendMailItemLink and ns.ItemID(first) then
+    elseif getter == "GetSendMailItem" and ns.ItemID(first) then
         return ns.MatchingLink(itemID, GetSendMailItemLink(first))
     end
 end
@@ -90,7 +88,6 @@ local function restoreFont(row)
 end
 
 local function smallFont(row)
-    if not GameFontNormalSmall or not row.left.GetFontObject or not row.right.GetFontObject then return end
     row.leftFont, row.rightFont = row.left:GetFontObject(), row.right:GetFontObject()
     if row.leftFont then row.left:SetFontObject(GameFontNormalSmall) end
     if row.rightFont then row.right:SetFontObject(GameFontNormalSmall) end
@@ -129,7 +126,7 @@ local function amounts(unit, total, quantity)
 end
 
 local function classColor(class)
-    if not class or not GetClassColor then return end
+    if not class then return end
     local r, g, b = GetClassColor(class)
     if type(r) == "number" and type(g) == "number" and type(b) == "number" then return r, g, b end
 end
@@ -163,7 +160,7 @@ local function showRecord(tip, block, allowExpand)
         writeRow(tip, rows, 1, source, compactCost(record, cost))
         return 1
     end
-    if #rows == 0 and tip:NumLines() > 0 and tip.AddLine then
+    if #rows == 0 and tip:NumLines() > 0 then
         tip:AddLine(" ")
         block.spacer = tip:GetLeftLine(tip:NumLines())
     end
@@ -293,8 +290,7 @@ local function onItem(tip, data)
 end
 
 function ns.AttachTooltips()
-    if attached or not TooltipDataProcessor or not TooltipDataProcessor.AddTooltipPostCall then return end
-    if not Enum or not Enum.TooltipDataType or not Enum.TooltipDataType.Item then return end
+    if attached then return end
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, onItem)
     attached = true
 end

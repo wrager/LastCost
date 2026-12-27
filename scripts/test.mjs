@@ -87,6 +87,97 @@ async function run(suite, locale) {
       assert(_VERSION == "Lua 5.1")
       addon = {}
       function GetLocale() return clientLocale end
+      function time() return 1800000000 end
+      function date() return { month = 12, day = 20, hour = 8, min = 5 } end
+      function GetTime() return 100 end
+      function GetUnitName() return "Player-Alpha" end
+      function UnitName() return "Player", "Alpha" end
+      function UnitClass() return "Warrior", "WARRIOR", 1 end
+      function GetCurrentRegion() return 3 end
+      function UnitFactionGroup() return "Alliance", "Alliance" end
+      function GetNormalizedRealmName() return "Alpha" end
+      function GetAutoCompleteRealms() return {} end
+      function InCombatLockdown() return false end
+      function IsShiftKeyDown() return false end
+      function hooksecurefunc(owner, name, fn)
+        if type(owner) == "string" then owner, name, fn = _G, owner, name end
+        local original = assert(type(owner) == "table" and type(owner[name]) == "function" and owner[name])
+        owner[name] = function(...)
+          original(...)
+          fn(...)
+        end
+      end
+      function BuyMerchantItem() end
+      function BuybackItem() end
+      function GetMerchantItemLink() end
+      function GetMerchantItemCostInfo() return 0 end
+      function GetBuybackItemLink() end
+      function GetInboxItemLink() end
+      function GetSendMailItemLink() end
+      function GetMoneyString(value) return tostring(value) end
+      function GetClassColor(class)
+        if class == "MAGE" then return 0.25, 0.78, 0.92 end
+        if class == "WARRIOR" then return 0.78, 0.61, 0.43 end
+      end
+      GameFontNormalSmall = {}
+      NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4
+      C_Container = {
+        GetContainerNumSlots = function() return 0 end,
+        GetContainerItemID = function() end,
+        GetContainerItemInfo = function() end,
+      }
+      C_MerchantFrame = { GetItemInfo = function() end }
+      C_TradeSkillUI = {
+        CraftRecipe = function() end,
+        GetRecipeInfo = function() end,
+        GetRecipeSchematic = function() end,
+      }
+      C_AuctionHouse = {
+        StartCommoditiesPurchase = function() end,
+        ConfirmCommoditiesPurchase = function() end,
+        CancelCommoditiesPurchase = function() end,
+        PlaceBid = function() end,
+        GetNumItemSearchResults = function() return 0 end,
+        GetItemSearchResultInfo = function() end,
+        GetNumBids = function() return 0 end,
+        GetBidInfo = function() end,
+        GetAuctionInfoByID = function() end,
+      }
+      C_Item = {
+        GetItemID = function(item) return type(item) == "table" and item.id or nil end,
+        GetItemInfoInstant = function(item)
+          local id = type(item) == "number" and item or tonumber(tostring(item):match("item:(%d+)"))
+          return id, nil, nil, ""
+        end,
+      }
+      C_GameRules = { IsGameRuleActive = function() return false end }
+      C_Timer = { After = function(_, fn) fn() end }
+      Enum = {
+        AuctionHouseNotification = { AuctionWon = 1, BidPlaced = 2 },
+        BagIndex = { Backpack = 0 },
+        GameRule = { PvPRuleset = 1, RPRuleset = 2, HardcoreRuleset = 3 },
+        TooltipDataType = { Item = 0 },
+      }
+      TooltipDataProcessor = { AddTooltipPostCall = function() end }
+      Settings = {
+        CreateControlTextContainer = function()
+          local data = {}
+          return {
+            Add = function(_, value, label) data[#data + 1] = { value = value, label = label } end,
+            GetData = function() return data end,
+          }
+        end,
+        RegisterVerticalLayoutCategory = function(name) return { name = name } end,
+        RegisterAddOnSetting = function(_, variable, key, db, _, _, default)
+          if db[key] == nil then db[key] = default end
+          return { variable = variable, SetValueChangedCallback = function() end }
+        end,
+        CreateDropdownInitializer = function(setting, options, tooltip)
+          return { setting = setting, options = options, tooltip = tooltip }
+        end,
+        RegisterInitializer = function() end,
+        RegisterAddOnCategory = function() end,
+      }
       local leak
       local function writeGlobal(_, key, value)
         if key ~= "LastCostDB" and (isolated or key ~= "LastCostSettings") then
@@ -112,8 +203,6 @@ async function run(suite, locale) {
         end
       end
       if isolated then
-        function time() return 1800000000 end
-        function date() return { month = 12, day = 20, hour = 8, min = 5 } end
         sourceText, chunkName = "", ""
         setmetatable(_G, { __newindex = writeGlobal })
       end

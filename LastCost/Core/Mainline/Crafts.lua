@@ -7,11 +7,10 @@ local attached
 local function clock() return GetTime and GetTime() or time and time() end
 local function recipe(id, count, selected, level, hooked, guid)
     id = ns.ItemID(id)
-    if not id or type(C_TradeSkillUI) ~= "table" then return end
+    if not id then return end
     count = ns.ItemID(count) or 1
     local ok, plan = pcall(C_TradeSkillUI.GetRecipeSchematic, id, false, ns.ItemID(level))
-    plan = ok and ns.ReadableTable(plan)
-    if not plan then return end
+    if not ok or type(plan) ~= "table" then return end
     local output = ns.ItemID(plan.outputItemID)
     if not output then return end
     local minimum, maximum = ns.ItemID(plan.quantityMin), ns.ItemID(plan.quantityMax)
@@ -19,22 +18,18 @@ local function recipe(id, count, selected, level, hooked, guid)
     if minimum and maximum and minimum <= maximum then units = (minimum + maximum) / 2 end
     -- TradeSkillMaster releases the reagent entries and clears the list as soon as CraftRecipe returns.
     local choices = {}
-    local selection = ns.ReadableTable(selected)
-    if selection then
-        for _, choice in ipairs(selection) do
-            choice = ns.ReadableTable(choice)
-            if choice then
-                local reagent = ns.ReadableTable(choice.reagent)
+    if type(selected) == "table" then
+        for _, choice in ipairs(selected) do
+            if type(choice) == "table" then
+                local reagent = type(choice.reagent) == "table" and choice.reagent
                 local itemID = ns.ItemID(reagent and reagent.itemID or choice.itemID)
-                local slot = ns.Readable(choice.dataSlotIndex)
+                local slot = choice.dataSlotIndex
                 local quantity = ns.ItemID(choice.quantity)
                 if type(slot) == "number" and itemID and quantity then
                     choices[#choices + 1] = { dataSlotIndex = slot, itemID = itemID, quantity = quantity }
                 end
             end
         end
-    elseif not ns.IsReadable(selected) or type(selected) == "table" then
-        choices = nil
     end
     return {
         id = id, output = output, units = units, remaining = count,
@@ -50,13 +45,11 @@ local function reagentCost(itemID, count)
 end
 
 local function materials(craft)
-    if not craft.selected then return end
-    local slots = ns.ReadableTable(craft.slots)
-    if not slots or not ns.ReadableTable(slots[1]) then return end
+    local slots = craft.slots
+    if type(slots) ~= "table" or type(slots[1]) ~= "table" then return end
     local sum = 0
     for _, slot in ipairs(slots) do
-        slot = ns.ReadableTable(slot)
-        if not slot or not ns.IsReadable(slot.required) or not ns.IsReadable(slot.dataSlotIndex) then return end
+        if type(slot) ~= "table" then return end
         local used = 0
         for _, choice in ipairs(craft.selected) do
             if choice.dataSlotIndex == slot.dataSlotIndex then
@@ -68,9 +61,9 @@ local function materials(craft)
         end
         if slot.required ~= false then
             if used == 0 then
-                local options = ns.ReadableTable(slot.reagents)
-                local first = options and ns.ReadableTable(options[1])
-                if not first or not ns.IsReadable(options[2]) or options[2] then return end
+                local options = slot.reagents
+                local first = type(options) == "table" and options[1]
+                if type(first) ~= "table" or options[2] then return end
                 local cost = reagentCost(first.itemID, slot.quantityRequired)
                 if not cost then return end
                 sum = sum + cost
@@ -112,8 +105,7 @@ local function capture(id, count, selected, level)
 end
 
 function ns.AttachCrafts()
-    if attached or not hooksecurefunc or type(C_TradeSkillUI) ~= "table" then return end
-    if type(C_TradeSkillUI.CraftRecipe) ~= "function" then return end
+    if attached then return end
     hooksecurefunc(C_TradeSkillUI, "CraftRecipe", capture)
     attached = true
 end
@@ -140,7 +132,6 @@ function events.UNIT_SPELLCAST_SUCCEEDED(unit, guid, id)
     if failure and failure.id == id then failure = nil end
     if activeRecipe and activeRecipe.guid and guid and activeRecipe.guid ~= guid then return end
     if not activeRecipe or activeRecipe.id ~= id then
-        if type(C_TradeSkillUI) ~= "table" or type(C_TradeSkillUI.GetRecipeInfo) ~= "function" then return end
         if not C_TradeSkillUI.GetRecipeInfo(id) then return end
         activeRecipe = recipe(id)
     end

@@ -18,11 +18,9 @@ for _, invalid in ipairs({ "", true, secretName }) do
 end
 fullName, classToken = nil, ""
 checkPlayer("Test", nil)
-GetUnitName, classToken = nil, secretName
+classToken = secretName
 checkPlayer("Test", nil)
 fallbackName = secretName
-checkPlayer(nil, nil)
-UnitName, UnitClass = nil, nil
 checkPlayer(nil, nil)
 assert(ns.ShortName("Test Smith-Alpha") == "Test" and ns.ShortName("Test-Alpha") == "Test")
 assert(ns.ShortName("Test") == "Test" and ns.ShortName("Test\tSmith") == "Test")

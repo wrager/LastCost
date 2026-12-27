@@ -41,17 +41,8 @@ emit("start")
 emit("status", nil, true, 240, 1)
 emit("status", 0 / 0, true, 240, 1)
 assert(mark(a) == "+", "An invalid auction ID must not change the marker")
-local hidden = bronze.id
-function issecretvalue(value) return hidden ~= nil and value == hidden end
-local masked = {}
-hidden, listing.shown = masked, masked
-local each = box.ForEachFrame
-function box:ForEachFrame() error("Cannot inspect an unreadable listing") end
-listing:UpdateTable()
-box.ForEachFrame, listing.shown, hidden = each, true, bronze.id
-emit("status", bronze.id, true, 240, 1)
-assert(mark(a) == "+", "Ignore scan results with an unreadable auction ID")
-hidden = 240
+local hidden = 240
+function issecretvalue(value) return value == hidden end
 emit("status", bronze.id, true, 240, 1)
 hidden = nil
 box.callback()

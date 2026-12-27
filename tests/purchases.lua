@@ -200,10 +200,9 @@ vendorRecord = record(item, 91, "vendor")
 
 for _, invalid in ipairs({
     { field = "stackCount" }, { field = "stackCount", value = 0 }, { field = "stackCount", value = 1.5 },
-    { field = "stackCount", value = hidden }, { field = "price", value = 0 }, { field = "price", value = 12.5 },
-    { field = "hasExtendedCost", value = true }, { field = "hasExtendedCost", value = hidden },
-    { field = "currencyID", value = 42 }, { field = "currencyID", value = hidden },
-    { field = "costItems" }, { field = "costItems", value = 1 }, { field = "costItems", value = hidden },
+    { field = "price", value = 0 }, { field = "price", value = 12.5 },
+    { field = "hasExtendedCost", value = true }, { field = "currencyID", value = 42 },
+    { field = "costItems" }, { field = "costItems", value = 1 },
 }) do
     local info, field = merchant[2], invalid.field
     local valid = info[field]
@@ -214,7 +213,7 @@ for _, invalid in ipairs({
     fire("BAG_UPDATE_DELAYED")
     assert(ns.GetRecord(bundle) == bundleRecord, field)
 end
-for _, quantity in ipairs({ 0, -1, 1.5, false, "2", hidden }) do
+for _, quantity in ipairs({ 0, -1, 1.5, false, "2" }) do
     BuyMerchantItem(2, quantity)
     bags[0][2].stackCount = bags[0][2].stackCount + 4
     fire("BAG_UPDATE_DELAYED")
@@ -346,7 +345,7 @@ ah.PlaceBid(5, 1200)
 assert(fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 5))
 auctionRecord = record(item, 1200, "auction")
 
-for _, invalidID in ipairs({ 0, 1.5, "2", hidden }) do
+for _, invalidID in ipairs({ 0, 1.5, "2" }) do
     searchResults[1] = { auctionID = invalidID, itemKey = itemKey, buyoutAmount = 1400 }
     fire("ITEM_SEARCH_RESULTS_ADDED", itemKey)
     ah.PlaceBid(invalidID, 1400)

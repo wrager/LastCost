@@ -36,10 +36,14 @@ function createRegion()
     local frame = { labels = {}, textures = {}, scripts = {} }
     function frame:ClearAllPoints() self.point = nil end
     function frame:SetPoint(...) self.point = { ... } end
+    function frame:GetWidth() return self.width or 600 end
+    function frame:SetWidth(value) self.width = value end
     function frame:SetWordWrap(value) self.wrapped = value end
+    function frame:CanWordWrap() return self.wrapped ~= false end
     function frame:SetText(value) self.text = value end
     function frame:SetTextColor(...) self.color = { ... } end
     function frame:GetStringWidth() return #(self.text or "") * 5 end
+    function frame:GetUnboundedStringWidth() return self:GetStringWidth() end
     function frame:SetShown(value) self.hidden = not value end
     function frame:Hide() self.hidden = true end
     function frame:Show() self.hidden = false end
@@ -66,6 +70,7 @@ function createRegion()
 end
 
 function hooksecurefunc(owner, name, fn)
+    if type(owner) == "string" then owner, name, fn = _G, owner, name end
     local original = assert(owner[name])
     owner[name] = function(...)
         original(...)

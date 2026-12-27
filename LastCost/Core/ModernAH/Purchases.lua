@@ -57,17 +57,15 @@ function events.COMMODITY_PURCHASE_SUCCEEDED()
 end
 
 local function auctionBuyout(info, searchItemID)
-    info = ns.ReadableTable(info)
-    if not info then return end
-    local key = ns.ReadableTable(info.itemKey)
+    if type(info) ~= "table" then return end
+    local key = type(info.itemKey) == "table" and info.itemKey
     local itemID = ns.ItemID(key and key.itemID) or ns.ItemID(info.itemID) or ns.LinkItemID(info.itemLink) or searchItemID
     local buyout = ns.WholeCopper(info.buyoutAmount)
     if itemID and buyout then return itemID, buyout end
 end
 
 local function indexAuction(info, searchItemID)
-    info = ns.ReadableTable(info)
-    local auctionID = info and ns.WholeCopper(info.auctionID)
+    local auctionID = type(info) == "table" and ns.WholeCopper(info.auctionID)
     if not auctionID or auctionBuyouts[auctionID] then return end
     local itemID, buyout = auctionBuyout(info, searchItemID)
     if itemID then
@@ -77,21 +75,17 @@ local function indexAuction(info, searchItemID)
 end
 
 function events.ITEM_SEARCH_RESULTS_UPDATED(itemKey)
-    itemKey = ns.ReadableTable(itemKey)
-    local itemID = itemKey and ns.ItemID(itemKey.itemID)
-    local ah = C_AuctionHouse
-    if not itemID or not ah or not ah.GetNumItemSearchResults or not ah.GetItemSearchResultInfo then return end
-    for i = 1, ns.ItemID(ah.GetNumItemSearchResults(itemKey)) or 0 do
-        indexAuction(ah.GetItemSearchResultInfo(itemKey, i), itemID)
+    local itemID = type(itemKey) == "table" and ns.ItemID(itemKey.itemID)
+    if not itemID then return end
+    for i = 1, ns.ItemID(C_AuctionHouse.GetNumItemSearchResults(itemKey)) or 0 do
+        indexAuction(C_AuctionHouse.GetItemSearchResultInfo(itemKey, i), itemID)
     end
 end
 
 events.ITEM_SEARCH_RESULTS_ADDED = events.ITEM_SEARCH_RESULTS_UPDATED
 
 function events.BIDS_UPDATED()
-    local ah = C_AuctionHouse
-    if not ah or not ah.GetNumBids or not ah.GetBidInfo then return end
-    for i = 1, ns.ItemID(ah.GetNumBids()) or 0 do indexAuction(ah.GetBidInfo(i)) end
+    for i = 1, ns.ItemID(C_AuctionHouse.GetNumBids()) or 0 do indexAuction(C_AuctionHouse.GetBidInfo(i)) end
 end
 
 local function placeBid(auctionID, bidAmount)
@@ -127,9 +121,7 @@ function events.AUCTION_HOUSE_PURCHASE_COMPLETED(auctionID)
 end
 
 function events.AUCTION_HOUSE_SHOW_NOTIFICATION(notification)
-    notification = ns.Readable(notification)
-    local kinds = Enum and Enum.AuctionHouseNotification
-    if not kinds or notification == nil then return end
+    local kinds = Enum.AuctionHouseNotification
     if notification == kinds.AuctionWon then return confirmItem() end
     if notification == kinds.BidPlaced then cancelItem() end
 end
@@ -148,7 +140,6 @@ local hooks = {
 }
 
 function ns.AttachAuctionPurchases()
-    if not hooksecurefunc or not C_AuctionHouse then return end
     for method, callback in pairs(hooks) do
         if not attached[method] and type(C_AuctionHouse[method]) == "function" then
             hooksecurefunc(C_AuctionHouse, method, callback)
