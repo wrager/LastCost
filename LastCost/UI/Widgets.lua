@@ -5,8 +5,7 @@ local titleRight = 110 - 32 - 8
 local markers = setmetatable({}, { __mode = "k" })
 
 local function money(value)
-    local coins = C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString or GetCoinTextureString
-    return coins and coins(value, 10) or GetMoneyString(value, true)
+    return GetMoneyString(value, true)
 end
 
 local function makeDisplay(anchor, title)
@@ -81,7 +80,7 @@ function ns.ShowSale(anchor, itemID, buyout, quantity, inTitle)
     if complete then
         local amount, mark = ns.SaleResult(buyout, cost, quantity)
         local percent = ns.FormatPercent(amount, cost * quantity)
-        local result = ns.WithUnit(ns.FormatProfit(amount, mark, money), quantity)
+        local result = ns.WithUnit(ns.FormatProfit(amount, money), quantity)
         profitValue:SetText(percent .. ", " .. result .. " " .. ns.InlineMarker(mark))
     end
 

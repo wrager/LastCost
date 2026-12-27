@@ -188,7 +188,7 @@ local function showRecord(tip, block, allowExpand)
     local profit, mark
     if materials then profit, mark = ns.SaleResult(quote.price, cost, total) end
     local result = ns.FormatPercent(quote.profit, cost) .. ", "
-        .. amounts(ns.FormatProfit(quote.profit, quote.mark, money), profit and ns.FormatProfit(profit, mark, money), total)
+        .. amounts(ns.FormatProfit(quote.profit, money), profit and ns.FormatProfit(profit, money), total)
     writeRow(tip, rows, count + 1, ns.Text.profit, result .. " " .. ns.InlineMarker(profit and mark or quote.mark))
     return count + 1
 end

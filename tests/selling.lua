@@ -104,10 +104,6 @@ form:UpdateSalesPrice(1076)
 checkSaleRows(title, 1450, -428, 1, "vendor")
 form.Price:input("SilverBox", 2076)
 checkSaleRows(title, 1450, 522, 1, "vendor")
-GetCoinTextureString, C_CurrencyInfo = C_CurrencyInfo.GetCoinTextureString, nil
-form:Update()
-checkSaleRows(title, 1450, 522, 1, "vendor")
-C_CurrencyInfo, GetCoinTextureString = { GetCoinTextureString = GetCoinTextureString }, nil
 Auctionator.Database:SetPrice(copper.itemLink, 1200)
 assert(redDown() and profit.text:sub(1, 1) == "+", "The indicator missed a delayed price update from Auctionator")
 first:SetItemInfo(sword)
@@ -193,15 +189,6 @@ assert(list.hidden and equal.hidden)
 view:UpdateGroupHeights()
 assert(greenUp())
 assert(#first.textures == 1 and #first.labels == 1)
-local currency = C_CurrencyInfo
-C_CurrencyInfo = nil
-form.Price:input("CopperBox", 100001)
-assert(profit.text == "0%, " .. ns.WithUnit("<fallback:0>") .. " " .. ns.InlineMarker("="))
-ns.SaveRecord(2847, 10000000)
-form:Update()
-assert(cost.text == ns.WithUnit("<fallback:10000000>"))
-C_CurrencyInfo = currency
-ns.SaveRecord(2847, 95000)
 ns.batches[118] = nil
 ns.RefreshSelling()
 assert(second.labels[1].hidden and second.textures[1].hidden)

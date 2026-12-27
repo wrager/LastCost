@@ -13,8 +13,8 @@ function ns.InlineMarker(mark)
     return "|cffc2c2c2=|r"
 end
 
-function ns.FormatProfit(amount, mark, moneyText)
-    local sign = (mark == "=" or amount == 0) and "" or mark
+function ns.FormatProfit(amount, moneyText)
+    local sign = amount > 0 and "+" or amount < 0 and "-" or ""
     return sign .. moneyText(math.abs(amount))
 end
 

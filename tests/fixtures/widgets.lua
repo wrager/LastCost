@@ -2,14 +2,8 @@ local _, ns = ...
 
 function GetMoneyString(value, separateThousands)
     assert(separateThousands == true and value >= 0)
-    return "<fallback:" .. value .. ">"
-end
-
-local function coins(value, size)
-    assert(value >= 0 and size == 10)
     return "<" .. value .. ">"
 end
-C_CurrencyInfo = { GetCoinTextureString = coins }
 
 function checkSaleRows(anchor, cost, profit, quantity, source)
     if not cost and #anchor.labels == 0 then
@@ -22,13 +16,13 @@ function checkSaleRows(anchor, cost, profit, quantity, source)
     assert(profitLabel.hidden == (not profit) and result.hidden == (not profit))
     if cost then
         assert(costLabel.text == ns.SourceLabel(source or "craft"), costLabel.text)
-        assert(unit.text == ns.WithUnit("<" .. cost .. ">"), unit.text)
+        assert(unit.text == ns.WithUnit(GetMoneyString(cost, true)), unit.text)
         assert(table.concat(unit.color, ",") == "1,1,1")
     end
     if profit then
         quantity = quantity or 1
         local mark = profit > 0 and "+" or profit < 0 and "-" or "="
-        local amount = (profit == 0 and "" or mark) .. "<" .. math.abs(profit) .. ">"
+        local amount = (profit == 0 and "" or mark) .. GetMoneyString(math.abs(profit), true)
         local expected = ns.FormatPercent(profit, cost * quantity) .. ", " .. ns.WithUnit(amount, quantity)
             .. " " .. ns.InlineMarker(mark)
         assert(profitLabel.text == ns.Text.profit and table.concat(result.color, ",") == "1,1,1")
