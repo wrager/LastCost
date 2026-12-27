@@ -14,28 +14,16 @@ function CreateFrame(kind, name, parent)
     assert(kind == "Frame" and not name and not parent.anchor)
     local anchor = createRegion()
     parent.anchor = anchor
-    function anchor:SetSize(width, height) assert(width >= 260 and height == 32) end
+    function anchor:SetSize(width, height) assert(width == 320 and height == 32) end
     function anchor:SetPoint(_, owner) assert(owner == parent) end
     return anchor
 end
 
-local function checkDisplay(form, cost, profit, count, source)
+local function checkDisplay(form, ...)
     local costLabel, amount, profitLabel, result = unpack(form.anchor.labels)
     assert(costLabel.point[1] == "TOPLEFT" and amount.point[1] == "TOPRIGHT")
     assert(profitLabel.point[5] < costLabel.point[5] and result.point[1] == "TOPRIGHT")
-    assert(costLabel.hidden == (not cost) and amount.hidden == (not cost))
-    assert(profitLabel.hidden == (not profit) and result.hidden == (not profit))
-    if cost then
-        assert(costLabel.text == ns.SaleSourceLabel(source or "craft"))
-        assert(amount.text == "<" .. cost .. ">" and table.concat(amount.color, ",") == "1,1,1")
-    end
-    if profit then
-        local suffix = count == 1 and ns.Text.single or string.format(ns.Text.quantity, count)
-        local sign = profit:sub(1, 1)
-        local mark = sign == "<" and "=" or sign
-        assert(profitLabel.text == ns.Text.saleProfit and table.concat(result.color, ",") == "1,1,1")
-        assert(result.text == profit .. " " .. suffix .. " " .. ns.InlineMarker(mark), result.text)
-    end
+    checkSaleRows(form.anchor, ...)
 end
 function hooksecurefunc(form, method, callback)
     assert(method == "UpdateTotalPrice" and not form.update)
@@ -78,12 +66,11 @@ inCombat = false
 assert(adapter.isAvailable())
 adapter.refresh()
 adapter.refresh()
-assert(#item.anchor.labels == 4, "Blizzard should display both rows of the sale widget")
-checkDisplay(item, 1450, "<0>", 1, "vendor")
+checkDisplay(item, 1450, 0, 1, "vendor")
 ns.SaveRecord(sword, 1450, "auction")
 item.PriceInput.value = 1526
 item:UpdateTotalPrice()
-checkDisplay(item, 1450, "-<1>", 1, "auction")
+checkDisplay(item, 1450, -1, 1, "auction")
 local hidden = {}
 function issecretvalue(value) return value == hidden end
 item.visible = hidden
@@ -97,16 +84,16 @@ assert(item.total == 900)
 checkDisplay(item, 1450, nil, nil, "auction")
 item.PriceInput.value, item.quantity = 1528, 3
 item:UpdateTotalPrice()
-checkDisplay(item, 1450, "+<4>", 3, "auction")
+checkDisplay(item, 1450, 4, 3, "auction")
 item.visible = false
 item:OnHide()
 checkDisplay(item)
 commodity.visible = true
 commodity:OnShow()
-checkDisplay(commodity, 248, "+<50>", 1)
+checkDisplay(commodity, 248, 50)
 commodity.quantity = 14
 commodity:UpdateTotalPrice()
-checkDisplay(commodity, 248, "+<704>", 14)
+checkDisplay(commodity, 248, 704, 14)
 commodity.quantity = 0
 commodity:UpdateTotalPrice()
 checkDisplay(commodity, 248)
@@ -122,7 +109,7 @@ checkDisplay(commodity)
 
 item.visible, commodity.item = true, location(bronze)
 adapter.refresh()
-checkDisplay(item, 1450, "+<4>", 3, "auction")
+checkDisplay(item, 1450, 4, 3, "auction")
 checkDisplay(commodity, 248)
 adapter.close()
 checkDisplay(item)

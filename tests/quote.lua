@@ -54,7 +54,7 @@ assert(q.mark == "+" and q.profit == 1 and reads == 1)
 assert(not ns.GetQuote(2840) and reads == 1, "Only items with saved costs need market prices")
 
 local function copper(amount) return amount .. "c" end
-assert(ns.FormatProfit(50, "+", copper, "each") == "+50c each")
+assert(ns.FormatProfit(50, "+", copper) == "+50c")
 assert(ns.FormatProfit(-20, "-", copper) == "-20c")
 assert(ns.FormatProfit(0, "=", copper) == "0c")
 assert(ns.FormatProfit(0, "+", copper) == "0c")

@@ -1,3 +1,5 @@
+local _, ns = ...
+
 function GetMoneyString(value, separateThousands)
     assert(separateThousands == true and value >= 0)
     return "<fallback:" .. value .. ">"
@@ -8,6 +10,28 @@ local function coins(value, size)
     return "<" .. value .. ">"
 end
 C_CurrencyInfo = { GetCoinTextureString = coins }
+
+function checkSaleRows(anchor, cost, profit, quantity, source)
+    assert(#anchor.labels == 4, "Expected a unit cost row and a sale profit row")
+    local costLabel, unit, profitLabel, result = unpack(anchor.labels)
+    assert(costLabel.hidden == (not cost) and unit.hidden == (not cost))
+    assert(profitLabel.hidden == (not profit) and result.hidden == (not profit))
+    if cost then
+        assert(costLabel.text == ns.SourceLabel(source or "craft"), costLabel.text)
+        assert(unit.text == ns.WithUnit("<" .. cost .. ">"), unit.text)
+        assert(table.concat(unit.color, ",") == "1,1,1")
+    end
+    if profit then
+        quantity = quantity or 1
+        local mark = profit > 0 and "+" or profit < 0 and "-" or "="
+        local amount = (profit == 0 and "" or mark) .. "<" .. math.abs(profit) .. ">"
+        local expected = ns.FormatPercent(profit, cost * quantity) .. ", " .. ns.WithUnit(amount, quantity)
+            .. " " .. ns.InlineMarker(mark)
+        assert(profitLabel.text == ns.Text.profit and table.concat(result.color, ",") == "1,1,1")
+        assert(result.text == expected, "Expected " .. expected .. ", got " .. result.text)
+    end
+end
+
 function createRegion()
     local frame = { labels = {}, textures = {}, scripts = {} }
     function frame:ClearAllPoints() self.point = nil end

@@ -2,119 +2,98 @@ local _, ns = ...
 
 local locales = {
     enUS = {
-        sourceCraft = "LastCost: Crafted", sourceVendor = "LastCost: Vendor buy", sourceAuction = "LastCost: Auction buy",
-        age = "%dd ago", unit = "each",
-        saleProfit = "Profit:", quantity = "/ %d items", single = "/ 1 item",
-        profit = "Profit",
+        sourceCraft = "LastCost: Crafted", sourceVendor = "LastCost: Vendor", sourceAuction = "LastCost: Auction",
+        age = "%dd", unit = "%s each", profit = "Profit",
         pricePriority = "Preferred price source",
-        pricePriorityHint = "If the preferred addon has no price, LastCost checks the other one. Without Auctionator or TradeSkillMaster, LastCost still records vendor and auction purchases and shows saved costs. Craft cost recording and market quotes are disabled.",
-        statusInactive = "Vendor and auction purchases are still recorded and saved costs are shown. Enable Auctionator or TradeSkillMaster to record craft costs and show market quotes.",
+        pricePriorityHint = "If the preferred addon has no price for an item, LastCost checks the other one.",
+        statusInactive = "Enable Auctionator or TradeSkillMaster for craft costs and market prices. LastCost still records purchases and shows saved costs.",
         months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" },
     },
     ruRU = {
-        sourceCraft = "LastCost: Создание", sourceVendor = "LastCost: Покупка у торговца", sourceAuction = "LastCost: Покупка на аукционе",
-        age = "%d дн.", unit = "/шт.",
-        saleProfit = "Прибыль:", quantity = "/%d шт.", decimal = ",",
-        profit = "Прибыль",
+        sourceCraft = "LastCost: Изготовление", sourceVendor = "LastCost: Торговец", sourceAuction = "LastCost: Аукцион",
+        age = "%d дн.", unit = "%s/шт.", profit = "Прибыль", decimal = ",",
         pricePriority = "Приоритетный источник цен",
-        pricePriorityHint = "Если выбранный аддон не знает цену предмета, LastCost запрашивает её у второго. Без Auctionator или TradeSkillMaster LastCost продолжает записывать покупки у торговцев и на аукционе и показывать сохранённые цены. Запись стоимости изготовления и показ рыночных цен отключены.",
-        statusInactive = "Покупки у торговцев и на аукционе по-прежнему записываются, а сохранённые цены отображаются. Включите Auctionator или TradeSkillMaster для записи стоимости изготовления и показа рыночных цен.",
+        pricePriorityHint = "Если выбранный аддон не знает цену предмета, LastCost спросит второй.",
+        statusInactive = "Чтобы узнать стоимость изготовления и прибыль по рыночной цене, включите Auctionator или TradeSkillMaster. LastCost по-прежнему записывает покупки и показывает сохранённые цены.",
         months = { "янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек" },
     },
     deDE = {
-        sourceCraft = "LastCost: Herstellung", sourceVendor = "LastCost: Händlerkauf", sourceAuction = "LastCost: Auktionskauf",
-        age = "vor %d Tg.", unit = "/ Stk.",
-        saleProfit = "Gewinn:", quantity = "/ %d Stk.",
-        profit = "Gewinn", decimal = ",",
+        sourceCraft = "LastCost: Herstellung", sourceVendor = "LastCost: Händler", sourceAuction = "LastCost: Auktion",
+        age = "%d Tg.", unit = "%s / Stk.", profit = "Gewinn", decimal = ",",
         pricePriority = "Bevorzugte Preisquelle",
-        pricePriorityHint = "Wenn das bevorzugte Addon keinen Preis kennt, fragt LastCost das andere ab. Ohne Auctionator oder TradeSkillMaster werden Händler- und Auktionskäufe weiterhin erfasst und gespeicherte Kosten angezeigt. Die Erfassung von Herstellungskosten und die Anzeige von Marktpreisen sind deaktiviert.",
-        statusInactive = "Händler- und Auktionskäufe werden weiterhin erfasst und gespeicherte Kosten angezeigt. Aktiviere Auctionator oder TradeSkillMaster, um Herstellungskosten zu erfassen und Marktpreise anzuzeigen.",
+        pricePriorityHint = "Kennt das bevorzugte Addon keinen Preis, fragt LastCost das andere ab.",
+        statusInactive = "Aktiviere Auctionator oder TradeSkillMaster für Herstellungskosten und Marktpreise. LastCost erfasst weiterhin Käufe und zeigt gespeicherte Kosten an.",
         months = { "Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez." }, daySuffix = ". ",
     },
     esES = {
-        sourceCraft = "LastCost: Fabricación", sourceVendor = "LastCost: Compra a un comerciante", sourceAuction = "LastCost: Compra en subasta",
-        age = "hace %d d", unit = "/ ud.",
-        saleProfit = "Beneficio:", quantity = "/ %d uds.", single = "/ 1 ud.",
-        profit = "Beneficio", decimal = ",",
+        sourceCraft = "LastCost: Fabricación", sourceVendor = "LastCost: Comerciante", sourceAuction = "LastCost: Subasta",
+        age = "%d d", unit = "%s / ud.", profit = "Beneficio", decimal = ",",
         pricePriority = "Fuente de precios preferida",
-        pricePriorityHint = "Si el accesorio preferido no tiene precio para el objeto, LastCost consulta el otro. Sin Auctionator o TradeSkillMaster, se siguen registrando las compras a comerciantes y en subasta y se muestran los costes guardados. Se desactivan el registro de costes de fabricación y la consulta de precios de mercado.",
-        statusInactive = "Se siguen registrando las compras a comerciantes y en subasta y se muestran los costes guardados. Activa Auctionator o TradeSkillMaster para registrar los costes de fabricación y mostrar los precios de mercado.",
+        pricePriorityHint = "Si el addon elegido no tiene precio para el objeto, LastCost comprueba el otro.",
+        statusInactive = "Activa Auctionator o TradeSkillMaster para costes de fabricación y precios de mercado. LastCost sigue registrando las compras y mostrando los costes guardados.",
         months = { "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic" },
     },
     frFR = {
-        sourceCraft = "LastCost : Fabrication", sourceVendor = "LastCost : Achat chez un marchand", sourceAuction = "LastCost : Achat aux enchères",
-        age = "il y a %d j", unit = "/ unité", saleSuffix = " :",
-        saleProfit = "Bénéfice :", quantity = "/ %d unités", single = "/ 1 unité",
-        profit = "Bénéfice", decimal = ",",
+        sourceCraft = "LastCost : Fabrication", sourceVendor = "LastCost : Marchand", sourceAuction = "LastCost : Enchères",
+        age = "%d j", unit = "%s / unité", profit = "Bénéfice", decimal = ",",
         pricePriority = "Source de prix préférée",
-        pricePriorityHint = "Si l'addon préféré ne connaît pas le prix de l'objet, LastCost consulte l'autre. Sans Auctionator ou TradeSkillMaster, les achats chez les marchands et aux enchères restent enregistrés et les coûts sauvegardés restent affichés. L'enregistrement des coûts de fabrication et l'affichage des prix du marché sont désactivés.",
-        statusInactive = "Les achats chez les marchands et aux enchères sont toujours enregistrés et les coûts sauvegardés restent affichés. Activez Auctionator ou TradeSkillMaster pour enregistrer les coûts de fabrication et afficher les prix du marché.",
+        pricePriorityHint = "Si l'addon choisi n'a pas de prix pour l'objet, LastCost vérifie l'autre.",
+        statusInactive = "Activez Auctionator ou TradeSkillMaster pour les coûts de fabrication et les prix du marché. LastCost continue à enregistrer vos achats et à afficher les coûts sauvegardés.",
         months = { "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc." },
     },
     itIT = {
-        sourceCraft = "LastCost: Creazione", sourceVendor = "LastCost: Acquisto da mercante", sourceAuction = "LastCost: Acquisto all'asta",
-        age = "%d g fa", unit = "/ unità",
-        saleProfit = "Profitto:", quantity = "/ %d unità",
-        profit = "Profitto", decimal = ",",
+        sourceCraft = "LastCost: Creazione", sourceVendor = "LastCost: Mercante", sourceAuction = "LastCost: Asta",
+        age = "%d gg", unit = "%s / unità", profit = "Profitto", decimal = ",",
         pricePriority = "Fonte dei prezzi preferita",
-        pricePriorityHint = "Se l'addon preferito non ha un prezzo per l'oggetto, LastCost consulta l'altro. Senza Auctionator o TradeSkillMaster, gli acquisti dai mercanti e all'asta vengono ancora registrati e i costi salvati restano visibili. La registrazione dei costi di creazione e la consultazione dei prezzi di mercato sono disattivate.",
-        statusInactive = "Gli acquisti dai mercanti e all'asta vengono ancora registrati e i costi salvati restano visibili. Attiva Auctionator o TradeSkillMaster per registrare i costi di creazione e mostrare i prezzi di mercato.",
+        pricePriorityHint = "Se l'addon scelto non ha un prezzo per l'oggetto, LastCost controlla l'altro.",
+        statusInactive = "Attiva Auctionator o TradeSkillMaster per i costi di creazione e i prezzi di mercato. LastCost continua a registrare gli acquisti e a mostrare i costi salvati.",
         months = { "gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic" },
     },
     ptBR = {
-        sourceCraft = "LastCost: Fabricação", sourceVendor = "LastCost: Compra de vendedor", sourceAuction = "LastCost: Compra no leilão",
-        age = "há %d d", unit = "/ un.",
-        saleProfit = "Lucro:", quantity = "/ %d un.",
-        profit = "Lucro", decimal = ",",
+        sourceCraft = "LastCost: Fabricação", sourceVendor = "LastCost: Comerciante", sourceAuction = "LastCost: Leilão",
+        age = "%d d", unit = "%s / un.", profit = "Lucro", decimal = ",",
         pricePriority = "Fonte de preços preferida",
-        pricePriorityHint = "Se o addon preferido não tiver um preço para o item, LastCost consulta o outro. Sem Auctionator ou TradeSkillMaster, as compras de vendedores e no leilão continuam sendo registradas e os custos salvos são exibidos. O registro de custos de fabricação e a consulta de preços de mercado ficam desativados.",
-        statusInactive = "As compras de vendedores e no leilão continuam sendo registradas e os custos salvos são exibidos. Ative o Auctionator ou o TradeSkillMaster para registrar os custos de fabricação e mostrar os preços de mercado.",
+        pricePriorityHint = "Se o addon escolhido não tiver preço para o item, LastCost verifica o outro.",
+        statusInactive = "Ative Auctionator ou TradeSkillMaster para custos de fabricação e preços de mercado. O LastCost continua registrando compras e mostrando os custos salvos.",
         months = { "jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez" },
     },
     koKR = {
-        sourceCraft = "LastCost: 제작", sourceVendor = "LastCost: 상인에게서 구매", sourceAuction = "LastCost: 경매장에서 구매",
-        age = "%d일 전", unit = "/ 개",
-        saleProfit = "이익:", quantity = "/ %d개",
-        profit = "이익",
-        pricePriority = "우선 사용할 가격 출처",
-        pricePriorityHint = "우선 사용하는 애드온에 아이템 가격이 없으면 LastCost는 다른 애드온을 확인합니다. Auctionator 또는 TradeSkillMaster가 없어도 상인과 경매장에서 구매한 내역을 기록하고 저장된 비용을 표시합니다. 제작 비용 기록과 시세 조회는 비활성화됩니다.",
-        statusInactive = "상인과 경매장에서 구매한 내역은 계속 기록되며 저장된 비용도 표시됩니다. 제작 비용을 기록하고 시세를 보려면 Auctionator 또는 TradeSkillMaster를 활성화하세요.",
+        sourceCraft = "LastCost: 제작", sourceVendor = "LastCost: 상인", sourceAuction = "LastCost: 경매장",
+        age = "%d일", unit = "%s/개", profit = "이익",
+        pricePriority = "우선 가격 출처",
+        pricePriorityHint = "선택한 애드온에 아이템 가격이 없으면 다른 애드온을 확인합니다.",
+        statusInactive = "제작 비용과 시장 가격을 사용하려면 Auctionator 또는 TradeSkillMaster를 켜세요. 상인 및 경매장 구매 기록과 저장된 비용 표시는 그대로 작동합니다.",
         monthDay = "%d월 %d일",
     },
     zhCN = {
-        sourceCraft = "LastCost：制作", sourceVendor = "LastCost：商人处购买", sourceAuction = "LastCost：拍卖行购买",
-        age = "%d天前", unit = "/件", saleSuffix = "：",
-        saleProfit = "利润：", quantity = "/ %d件",
-        profit = "利润",
+        sourceCraft = "LastCost：制作", sourceVendor = "LastCost：商人", sourceAuction = "LastCost：拍卖行",
+        age = "%d天", unit = "%s/件", profit = "利润",
         pricePriority = "首选价格来源",
-        pricePriorityHint = "首选插件没有该物品的价格时，LastCost 会查询另一个插件。未启用 Auctionator 或 TradeSkillMaster 时，依然会记录商人和拍卖行购买并显示已保存的成本。制作成本记录和市场价格查询将停用。",
-        statusInactive = "商人和拍卖行购买仍会记录，已保存的成本仍会显示。请启用 Auctionator 或 TradeSkillMaster 以记录制作成本并显示市场价格。",
+        pricePriorityHint = "首选插件没有该物品的价格时，LastCost 会检查另一个插件。",
+        statusInactive = "启用 Auctionator 或 TradeSkillMaster 可记录制作成本并显示市场价格。商人和拍卖行购买记录及已保存的成本仍可正常使用。",
         monthDay = "%d月%d日",
     },
     zhTW = {
-        sourceCraft = "LastCost：製作", sourceVendor = "LastCost：向商人購買", sourceAuction = "LastCost：拍賣場購買",
-        age = "%d天前", unit = "/件", saleSuffix = "：",
-        saleProfit = "利潤：", quantity = "/ %d件",
-        profit = "利潤",
-        pricePriority = "優先使用的價格來源",
-        pricePriorityHint = "優先使用的插件沒有該物品的價格時，LastCost 會查詢另一個插件。未啟用 Auctionator 或 TradeSkillMaster 時，仍會記錄商人與拍賣場購買並顯示已儲存的成本。製作成本記錄和市場價格查詢將停用。",
-        statusInactive = "商人與拍賣場購買仍會記錄，已儲存的成本仍會顯示。請啟用 Auctionator 或 TradeSkillMaster 以記錄製作成本並顯示市場價格。",
+        sourceCraft = "LastCost：製作", sourceVendor = "LastCost：商人", sourceAuction = "LastCost：拍賣場",
+        age = "%d天", unit = "%s/件", profit = "利潤",
+        pricePriority = "優先價格來源",
+        pricePriorityHint = "優先插件沒有該物品的價格時，LastCost 會檢查另一個插件。",
+        statusInactive = "啟用 Auctionator 或 TradeSkillMaster 可記錄製作成本並顯示市場價格。商人與拍賣場購買記錄及已儲存的成本仍可正常使用。",
         monthDay = "%d月%d日",
     },
 }
 locales.esMX = {
     sourceCraft = locales.esES.sourceCraft, sourceVendor = locales.esES.sourceVendor, sourceAuction = locales.esES.sourceAuction,
-    age = locales.esES.age, unit = locales.esES.unit,
-    saleProfit = "Ganancia:", quantity = locales.esES.quantity, single = locales.esES.single,
-    profit = "Ganancia",
+    age = locales.esES.age, unit = locales.esES.unit, profit = "Ganancia",
     pricePriority = locales.esES.pricePriority,
-    pricePriorityHint = "Si el accesorio preferido no tiene precio para el objeto, LastCost consulta el otro. Sin Auctionator o TradeSkillMaster, se siguen registrando las compras a comerciantes y en subasta y se muestran los costos guardados. Se desactivan el registro de costos de fabricación y la consulta de precios de mercado.",
-    statusInactive = "Se siguen registrando las compras a comerciantes y en subasta y se muestran los costos guardados. Activa Auctionator o TradeSkillMaster para registrar los costos de fabricación y mostrar los precios de mercado.",
+    pricePriorityHint = locales.esES.pricePriorityHint,
+    statusInactive = "Activa Auctionator o TradeSkillMaster para costos de fabricación y precios de mercado. LastCost sigue registrando las compras y mostrando los costos guardados.",
     months = locales.esES.months,
 }
 locales.ptPT = locales.ptBR
 
 ns.Text = locales[GetLocale()] or locales.enUS
+locales = nil
 
 function ns.SourceLabel(source)
     if source == "vendor" then return ns.Text.sourceVendor end
@@ -122,13 +101,9 @@ function ns.SourceLabel(source)
     return ns.Text.sourceCraft
 end
 
-function ns.SaleSourceLabel(source)
-    return ns.SourceLabel(source) .. (ns.Text.saleSuffix or ":")
-end
-
 function ns.WithUnit(moneyText, quantity)
-    local suffix = quantity and quantity > 1 and string.format(ns.Text.quantity, quantity) or ns.Text.unit
-    return moneyText .. (ns.Text == locales.ruRU and "" or " ") .. suffix
+    if quantity and quantity > 1 then return string.format("%s (x%d)", moneyText, quantity) end
+    return string.format(ns.Text.unit, moneyText)
 end
 
 function ns.FormatPercent(profit, materials)

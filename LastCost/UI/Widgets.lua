@@ -16,23 +16,16 @@ local function makeDisplay(anchor, title)
         return text
     end
     local costLabel, costValue, profitLabel, profitValue = label(), label(), label(), label()
-    profitLabel:SetText(title and ns.Text.profit or ns.Text.saleProfit)
+    profitLabel:SetText(ns.Text.profit)
     costValue:SetTextColor(1, 1, 1)
     profitValue:SetTextColor(1, 1, 1)
-    local totalCost, totalProfit, percent
-    if title then
-        totalCost, totalProfit, percent = label(), label(), label()
-        totalCost:SetTextColor(1, 1, 1)
-        totalProfit:SetTextColor(1, 1, 1)
-        percent:SetTextColor(1, 1, 1)
-        percent:SetPoint("RIGHT", anchor, "RIGHT", titleRight, 0)
-    else
+    if not title then
         costLabel:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, -2)
         profitLabel:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, -17)
         costValue:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", 0, -2)
         profitValue:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", 0, -17)
     end
-    displays[anchor] = { costLabel, costValue, profitLabel, profitValue, totalCost, totalProfit, percent }
+    displays[anchor] = { costLabel, costValue, profitLabel, profitValue }
     return displays[anchor]
 end
 
@@ -60,75 +53,38 @@ local function positionColumn(anchor, upper, lower, right, complete)
     return right - math.ceil(width) - 8
 end
 
-local function showProfit(label, amount, mark, quantity)
-    label:SetText(ns.WithUnit(ns.FormatProfit(amount, mark, money), quantity))
-end
-
-function ns.ShowAuctionatorSale(anchor, itemID, buyout, quantity)
-    local display = displays[anchor] or makeDisplay(anchor, true)
-    local costLabel, unitCost, profitLabel, unitProfit, totalCost, totalProfit, percent = unpack(display)
+function ns.ShowSale(anchor, itemID, buyout, quantity, inTitle)
+    local display = displays[anchor] or makeDisplay(anchor, inTitle)
     local record = ns.GetRecord(itemID)
-    local cost = record and record.cost
-    if not cost then
+    if not record then
         for _, label in ipairs(display) do label:Hide() end
         fitName(anchor, display)
         return
     end
-    quantity = ns.ItemID(quantity)
-    buyout = ns.WholeCopper(buyout)
-    local materials = quantity and cost * quantity
-    local multiple = materials ~= nil and quantity > 1
-    local amount, mark
-    if materials and buyout then amount, mark = ns.SaleResult(buyout, cost, quantity) end
-    local complete = amount ~= nil
-    costLabel:SetText(ns.SourceLabel(record.source))
-    costLabel:Show()
-    unitCost:Show()
-    unitCost:SetText(ns.WithUnit(money(cost), 1))
-    totalCost:SetShown(multiple)
-    profitLabel:SetShown(complete)
-    unitProfit:SetShown(complete)
-    totalProfit:SetShown(multiple and complete)
-    percent:SetShown(complete)
-    local right = titleRight
-    if complete then
-        local profit, unitMark = amount, mark
-        if multiple then
-            profit, unitMark = ns.SaleResult(buyout, cost, 1)
-            showProfit(totalProfit, amount, mark, quantity)
-        end
-        showProfit(unitProfit, profit, unitMark, 1)
-        percent:SetText(ns.FormatPercent(amount, materials) .. " " .. ns.InlineMarker(mark))
-        right = right - math.ceil(percent:GetStringWidth()) - 12
-    end
-    if multiple then
-        totalCost:SetText(ns.WithUnit(money(materials), quantity))
-        right = positionColumn(anchor, totalCost, totalProfit, right, complete)
-    end
-    right = positionColumn(anchor, unitCost, unitProfit, right, complete)
-    local left = positionColumn(anchor, costLabel, profitLabel, right, complete)
-    fitName(anchor, display, left)
-end
 
-function ns.ShowSale(anchor, itemID, buyout, quantity)
-    local costLabel, costValue, profitLabel, profitValue = unpack(displays[anchor] or makeDisplay(anchor))
-    local record = ns.GetRecord(itemID)
-    local cost = record and record.cost
+    local costLabel, costValue, profitLabel, profitValue = unpack(display)
+    local cost = record.cost
+    costLabel:SetText(ns.SourceLabel(record.source))
+    costValue:SetText(ns.WithUnit(money(cost)))
+    costLabel:Show()
+    costValue:Show()
+
     quantity = ns.ItemID(quantity)
     buyout = ns.WholeCopper(buyout)
-    local amount, mark
-    if cost and quantity and buyout then amount, mark = ns.SaleResult(buyout, cost, quantity) end
-    local complete = amount ~= nil
-    costLabel:SetShown(cost ~= nil)
-    costValue:SetShown(cost ~= nil)
+    local complete = quantity ~= nil and buyout ~= nil
     profitLabel:SetShown(complete)
     profitValue:SetShown(complete)
-    if not cost then return end
-    costLabel:SetText(ns.SaleSourceLabel(record.source))
-    costValue:SetText(money(cost))
     if complete then
-        local count = quantity == 1 and ns.Text.single or string.format(ns.Text.quantity, quantity)
-        profitValue:SetText(ns.FormatProfit(amount, mark, money, count) .. " " .. ns.InlineMarker(mark))
+        local amount, mark = ns.SaleResult(buyout, cost, quantity)
+        local percent = ns.FormatPercent(amount, cost * quantity)
+        local result = ns.WithUnit(ns.FormatProfit(amount, mark, money), quantity)
+        profitValue:SetText(percent .. ", " .. result .. " " .. ns.InlineMarker(mark))
+    end
+
+    if inTitle then
+        local right = positionColumn(anchor, costValue, profitValue, titleRight, complete)
+        local left = positionColumn(anchor, costLabel, profitLabel, right, complete)
+        fitName(anchor, display, left)
     end
 end
 

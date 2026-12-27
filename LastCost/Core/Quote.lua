@@ -13,9 +13,9 @@ function ns.InlineMarker(mark)
     return "|cffc2c2c2=|r"
 end
 
-function ns.FormatProfit(amount, mark, moneyText, suffix)
+function ns.FormatProfit(amount, mark, moneyText)
     local sign = (mark == "=" or amount == 0) and "" or mark
-    return sign .. moneyText(math.abs(amount)) .. (suffix and (" " .. suffix) or "")
+    return sign .. moneyText(math.abs(amount))
 end
 
 function ns.SaleResult(price, cost, quantity)
