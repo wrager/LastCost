@@ -1,6 +1,6 @@
 # Verification and release checks
 
-Target environment: WoW Forever 1.60.1.71542 (`Interface: 16001`), Auctionator 361 and TradeSkillMaster 4.15.15. Automated suites simulate frames and APIs; record the tested commit and player results below, leaving unavailable checks open.
+Target environment: WoW Forever 1.60.1.71542 (`Interface: 16001`), Auctionator 361 and TradeSkillMaster 4.15.15. Automated suites simulate frames and APIs; see [tasks.md](tasks.md) for current task ordering, and record the tested commit and player results below (leaving unavailable checks open).
 
 ## In-game checks (player only)
 

@@ -21,6 +21,6 @@ LastCost observes confirmed purchases and crafts, reads pricing APIs and renders
 - **Auctionator ([Auctionator.lua](../../LastCost/UI/ModernAH/Auctionator.lua), [Prices.lua](../../LastCost/Core/Prices.lua)):** queries `GetAuctionPriceByItemLink`, `GetAuctionPriceByItemID` and (for reagents) `GetVendorPriceByItemID`, stripping non-alphanumeric `|cn...:` color prefixes while preserving full `item:...` variant strings. On Forever, Auctionator builds its localized gear suffix index lazily when sample item `10259` loads without firing a database callback, so LastCost subscribes via `ContinueOnItemLoad` on `10259` (verified in [installed.lua](../../tests/installed.lua)) and `ITEM_DATA_LOAD_RESULT` for saved items. Hidden frames and closed auction updates are skipped. On **Cancelling**, `UndercutStatus` overrides the database quote per `rowData.id` (storing `false` when no buyout is found) until the next scan or window close.
 - **TradeSkillMaster ([Prices.lua](../../LastCost/Core/Prices.lua)):** converts variant links with `TSM_API.ToItemString` and queries `TSM_API.GetCustomPriceValue` for the current market's `DBMinBuyout` and reagent `vendorBuy` prices (available even without AuctionDB), leaving TradeSkillMaster's custom auction window untouched.
 
-[Verification and release checks](CHECKS.md)
+[Open tasks](tasks.md) | [Verification and release checks](CHECKS.md)
 
 🤖 Generated with Gemini 4 Carbon (High)
