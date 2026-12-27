@@ -6,11 +6,6 @@ LastCostDB = { ["3:Alpha Alliance"] = saved }
 LastCostSettings = { priority = "bad" }
 ns.InitSettings()
 assert(LastCostSettings.priority == "Auctionator")
-assert(LastCostSettings.shiftDetails == true)
-LastCostSettings.shiftDetails = "invalid"
-ns.InitSettings()
-assert(LastCostSettings.shiftDetails == true)
-LastCostSettings.shiftDetails = false
 LastCostSettings.priority = "TradeSkillMaster"
 
 Settings = {}
@@ -21,11 +16,7 @@ function Settings.RegisterVerticalLayoutCategory(name)
 end
 function Settings.RegisterAddOnSetting(parent, variable, key, db, kind, label, default)
     assert(parent == category and variable == addonName .. "_" .. key and db == LastCostSettings)
-    if key == "priority" then
-        assert(kind == "string" and default == "Auctionator" and label == ns.Text.pricePriority)
-    else
-        assert(key == "shiftDetails" and kind == "boolean" and default == true and label == ns.Text.shiftDetails)
-    end
+    assert(key == "priority" and kind == "string" and default == "Auctionator" and label == ns.Text.pricePriority)
     local control = {}
     function control:SetValueChangedCallback(callback) self.changed = callback end
     function control:SetValue(value)
@@ -47,17 +38,13 @@ function Settings.CreateDropdownInitializer(control, getChoices, tooltip)
     options, hint = getChoices, tooltip
     return { kind = "dropdown", control = control }
 end
-function Settings.CreateCheckboxInitializer(control, _, tooltip)
-    assert(control == controls.shiftDetails and not tooltip)
-    return { kind = "checkbox", control = control }
-end
 local registeredControls = {}
 function Settings.RegisterInitializer(parent, initializer)
     assert(parent == category and type(initializer) == "table")
     registeredControls[initializer.kind] = initializer.control
 end
 function Settings.RegisterAddOnCategory(parent)
-    assert(parent == category and options and registeredControls.dropdown and registeredControls.checkbox)
+    assert(parent == category and options and registeredControls.dropdown)
 end
 
 function CreateFrame()
@@ -78,7 +65,6 @@ fire("PLAYER_LOGIN")
 ns.RegisterSettings()
 assert(registrations and LastCostSettings.priority == "TradeSkillMaster")
 assert(registeredControls.dropdown == controls.priority)
-assert(registeredControls.checkbox == controls.shiftDetails and LastCostSettings.shiftDetails == false)
 assert(hint() == ns.Text.pricePriorityHint .. "\n" .. ns.Text.statusInactive)
 assert(not ns.batches)
 fire("PLAYER_ENTERING_WORLD")
@@ -95,11 +81,6 @@ Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() return 314 e
 fire("ADDON_LOADED", "Auctionator")
 pending()
 assert(hint() == ns.Text.pricePriorityHint and forecast.profit == -20)
-pending = nil
-controls.shiftDetails:SetValue(true)
-assert(pending and LastCostSettings.shiftDetails)
-pending()
-assert(forecast.profit == -20)
 local choices = options()
 assert(#choices == 2 and choices[1] == "Auctionator" and choices[2] == "TradeSkillMaster")
 controls.priority:SetValue(choices[1])

@@ -157,14 +157,9 @@ local function showRecord(tip, rows)
         rows.spacer = tip:GetLeftLine(tip:NumLines())
     end
     local source = ns.SourceLabel(record.source)
-    local enabled = not LastCostSettings or LastCostSettings.shiftDetails ~= false
-    if not enabled or not IsShiftKeyDown() then
+    if not IsShiftKeyDown() then
         writeRow(tip, rows, 1, source, compactCost(record, cost))
-        if not enabled then return 1 end
-        local hint = writeRow(tip, rows, 2, " ", ns.Text.shiftHint)
-        smallFont(hint)
-        hint.right:SetTextColor(0.65, 0.65, 0.65)
-        return 2
+        return 1
     end
 
     local link = rows.itemLink or hoveredLink(tip, rows.itemID)

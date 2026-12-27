@@ -20,7 +20,6 @@ function ns.InitSettings()
     if LastCostSettings.priority ~= "TradeSkillMaster" then
         LastCostSettings.priority = "Auctionator"
     end
-    if type(LastCostSettings.shiftDetails) ~= "boolean" then LastCostSettings.shiftDetails = true end
 end
 
 function ns.RegisterSettings()
@@ -30,10 +29,6 @@ function ns.RegisterSettings()
         LastCostSettings, "string", ns.Text.pricePriority, "Auctionator")
     priority:SetValueChangedCallback(ns.ScheduleRefresh)
     Settings.RegisterInitializer(category, Settings.CreateDropdownInitializer(priority, priceSources, priceHint))
-    local details = Settings.RegisterAddOnSetting(category, addonName .. "_shiftDetails", "shiftDetails",
-        LastCostSettings, "boolean", ns.Text.shiftDetails, true)
-    details:SetValueChangedCallback(ns.ScheduleRefresh)
-    Settings.RegisterInitializer(category, Settings.CreateCheckboxInitializer(details))
     Settings.RegisterAddOnCategory(category)
     registered = true
 end

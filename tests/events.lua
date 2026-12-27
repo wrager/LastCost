@@ -72,10 +72,6 @@ Settings = {
     RegisterInitializer = function(_, control)
         if type(control) == "function" then assert(control():find(ns.Text.statusInactive, 1, true)) end
     end,
-    CreateCheckboxInitializer = function(control, _, hint)
-        assert(control.key == "shiftDetails" and hint == nil)
-        return {}
-    end,
     RegisterAddOnCategory = function(name)
         registered = name
         error("Settings unavailable")
@@ -87,7 +83,7 @@ loadEvents(addonName, ns)
 assert(events.UI_ERROR_MESSAGE, "Generic errors must reset pending auction buyouts")
 assert(#queue == 0)
 fire("PLAYER_LOGIN")
-assert(registered == addonName and LastCostSettings.shiftDetails)
+assert(registered == addonName)
 assert(attachments == 1 and saved.version == 1 and not ns.batches and #queue == 0,
     "Login must initialize the store and hooks before opening a market or refreshing")
 assert(not saved["3:Beta Alliance"], "Login must not create a market using the fallback realm")
