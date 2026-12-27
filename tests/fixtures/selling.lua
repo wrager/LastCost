@@ -63,7 +63,8 @@ if not Auctionator then
     } } }
     Auctionator.Database = { SetPrice = function(_, link, amount) prices[link] = amount end }
 end
-function view:IsVisible() return true end
+function view:IsVisible() return not self.hidden end
+function form:IsVisible() return not self.hidden end
 function ns.ScheduleRefresh() ns.RefreshSelling() end
 ns.OpenMarket("Selling")
 ns.SaveRecord(25, 1000000)

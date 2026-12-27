@@ -1,11 +1,12 @@
 local _, ns = ...
 local frame = CreateFrame("Frame")
-local queued, loggedIn, inWorld, active, watchingAuctionator
+local queued, loggedIn, inWorld, active, watchingAuctionator, auctionOpen
 local auctionator, blizzard = ns.AuctionatorAdapter, ns.BlizzardAdapter
 
 local function refresh()
     queued = nil
     ns.RefreshTooltips()
+    if not auctionOpen then return end
     if watchingAuctionator then auctionator.refresh() end
     if blizzard.isAvailable() then blizzard.refresh() end
 end
@@ -77,7 +78,13 @@ function events.ITEM_DATA_LOAD_RESULT(itemID, success)
     if ns.Readable(success) and ns.CostAndThreshold(itemID) then ns.ScheduleRefresh() end
 end
 
+function events.AUCTION_HOUSE_SHOW()
+    auctionOpen = true
+    ns.ScheduleRefresh()
+end
+
 function events.AUCTION_HOUSE_CLOSED()
+    auctionOpen = false
     purchases.AUCTION_HOUSE_CLOSED()
     blizzard.close()
     auctionator.close()
@@ -88,17 +95,16 @@ function events.BAG_UPDATE_DELAYED()
     ns.ScheduleRefresh()
 end
 
-function events.ITEM_SEARCH_RESULTS_UPDATED(...)
-    purchases.ITEM_SEARCH_RESULTS_UPDATED(...)
-    ns.ScheduleRefresh()
-end
-
-events.COMMODITY_SEARCH_RESULTS_UPDATED = ns.ScheduleRefresh
-events.AUCTION_HOUSE_SHOW = ns.ScheduleRefresh
 events.AUCTION_HOUSE_AUCTION_CREATED = ns.ScheduleRefresh
 
 frame:SetScript("OnEvent", function(_, event, ...)
     if not active and event ~= "PLAYER_LOGIN" and event ~= "PLAYER_ENTERING_WORLD" and event ~= "ADDON_LOADED" then return end
     events[event](...)
 end)
-for event in pairs(events) do frame:RegisterEvent(event) end
+for event in pairs(events) do
+    if event:match("^UNIT_SPELLCAST_") then
+        frame:RegisterUnitEvent(event, "player")
+    else
+        frame:RegisterEvent(event)
+    end
+end

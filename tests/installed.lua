@@ -134,6 +134,7 @@ function CreateFrame()
     return {
         SetScript = function(_, name, fn) assert(name == "OnEvent") onEvent = fn end,
         RegisterEvent = function(_, name) assert(type(name) == "string") end,
+        RegisterUnitEvent = function(_, _, unit) assert(unit == "player") end,
     }
 end
 C_Timer = { After = function(delay, fn) assert(delay == 0 and not pending) pending = fn end }

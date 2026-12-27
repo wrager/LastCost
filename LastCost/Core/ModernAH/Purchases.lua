@@ -81,15 +81,7 @@ function events.ITEM_SEARCH_RESULTS_UPDATED(itemKey)
     end
 end
 
-function events.ITEM_SEARCH_RESULTS_ADDED(itemKeyOrResults)
-    local results = ns.ReadableTable(itemKeyOrResults)
-    if not results then return end
-    if ns.ItemID(results.itemID) then
-        events.ITEM_SEARCH_RESULTS_UPDATED(results)
-    else
-        for _, info in ipairs(results) do indexAuction(info) end
-    end
-end
+events.ITEM_SEARCH_RESULTS_ADDED = events.ITEM_SEARCH_RESULTS_UPDATED
 
 function events.BIDS_UPDATED()
     local ah = C_AuctionHouse

@@ -18,7 +18,7 @@ local function product(info, count)
 end
 
 local function showPrice()
-    if not form then return end
+    if not form or not ns.Readable(form:IsVisible()) then return end
     local info = form.itemInfo
     local id = info and product(info, info.count)
     ns.ShowAuctionatorSale(titleArea, id, form.Price:GetAmount(), form.Quantity:GetNumber())
@@ -47,7 +47,7 @@ local function mark(target, quote, inRow)
 end
 
 local function showList()
-    if not view then return end
+    if not view or not ns.Readable(view:IsVisible()) then return end
     for _, group in ipairs(view.groups or {}) do
         for _, button in ipairs(group.buttons or {}) do
             local info = button.itemInfo
@@ -147,7 +147,7 @@ function ns.WatchSelling()
     local register = Auctionator.API.v1.RegisterForDBUpdate
     if register then register(addonName, ns.ScheduleRefresh) end
     if Auctionator.Constants and Auctionator.Constants.IsForever then
-        -- Auctionator 360 builds its localized gear suffix index when this sample loads.
+        -- Auctionator builds its localized gear suffix index when this sample loads.
         pcall(function() Item:CreateFromItemID(10259):ContinueOnItemLoad(ns.ScheduleRefresh) end)
     end
     hook(AuctionatorSellingTabMixin, "OnLoad", ns.RefreshSelling)

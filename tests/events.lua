@@ -14,6 +14,10 @@ function frame:RegisterEvent(event)
     assert(not events[event])
     events[event] = true
 end
+function frame:RegisterUnitEvent(event, unit)
+    self:RegisterEvent(event)
+    events[event] = unit
+end
 local function fire(event, ...)
     assert(events[event], event)
     onEvent(frame, event, ...)
@@ -76,6 +80,9 @@ Settings = {
 LastCostDB = { untouched = true }
 local saved = LastCostDB
 loadEvents(addonName, ns)
+for _, suffix in ipairs({ "START", "SUCCEEDED", "INTERRUPTED", "FAILED", "FAILED_QUIET" }) do
+    assert(events["UNIT_SPELLCAST_" .. suffix] == "player", suffix)
+end
 assert(events.UI_ERROR_MESSAGE, "Generic errors must reset pending auction buyouts")
 assert(#queue == 0)
 fire("PLAYER_LOGIN")
@@ -97,7 +104,6 @@ fire("UNIT_SPELLCAST_SUCCEEDED", "player", "inactive", 101)
 assert(attachments == 1 and ns.batches and #queue == 1)
 assert(LastCostDB == saved and saved.untouched and saved.version == 1)
 tick()
-local standaloneRefreshes = refreshes
 Auctionator = source
 Auctionator.Constants = { IsForever = true }
 for _, failed in ipairs({ "create", "subscribe" }) do
@@ -116,19 +122,21 @@ fire("ADDON_LOADED", "Auctionator")
 assert(onPrice == ns.ScheduleRefresh)
 tick()
 assert(LastCostDB.version == 1)
-assert(not current and reads == 0)
+assert(sellingRefreshes == 0 and reads == 0, "Do not refresh a closed auction house")
+local standaloneRefreshes = refreshes
+fire("AUCTION_HOUSE_SHOW")
 ns.SaveRecord(101, 15000, "craft", 1)
 fire("BAG_UPDATE_DELAYED")
 tick()
 assert(current.profit == -1700 and reads == 1)
 price = 15791
-onPrice()
 fire("ITEM_SEARCH_RESULTS_UPDATED")
-fire("COMMODITY_SEARCH_RESULTS_UPDATED")
+assert(#queue == 0 and not events.COMMODITY_SEARCH_RESULTS_UPDATED)
+onPrice()
 fire("AUCTION_HOUSE_AUCTION_CREATED")
 fire("BAG_UPDATE_DELAYED")
 tick()
-assert(current.mark == "+" and reads == 2 and refreshes == standaloneRefreshes + 3)
+assert(current.mark == "+" and reads == 2 and refreshes == standaloneRefreshes + 2)
 region = 1
 fire("PLAYER_ENTERING_WORLD")
 tick()
@@ -192,6 +200,9 @@ function ns.BlizzardAdapter.refresh() marker = ns.GetQuote(8211, vest).mark end
 function adapter.refresh() sellingMarker = ns.GetQuote(8211, vest).mark end
 fire("BAG_UPDATE_DELAYED")
 tick()
+assert(tooltip.profit == -145 and not marker and not sellingMarker)
+fire("AUCTION_HOUSE_SHOW")
+tick()
 assert(tooltip.profit == -145 and marker == "-" and sellingMarker == "-")
 loaded = true
 fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
@@ -209,9 +220,6 @@ fire("ITEM_DATA_LOAD_RESULT", 8211, true)
 fire("ITEM_DATA_LOAD_RESULT", 8211, true)
 tick()
 assert(tooltip.profit == 140 and marker == "+" and sellingMarker == "+")
-
-fire("AUCTION_HOUSE_SHOW")
-tick()
 
 function time() return 1800000000 end
 function UnitClass() return "Mage", "MAGE" end

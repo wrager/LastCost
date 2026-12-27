@@ -1,7 +1,7 @@
 local _, ns = ...
 
 local function marketRealm()
-    -- Keep the ruleset names and precedence used by saved Auctionator 360 markets.
+    -- Keep the ruleset names and precedence used by saved Auctionator markets.
     local unique = RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled()
     if not ns.IsReadable(unique) then return end
     if unique

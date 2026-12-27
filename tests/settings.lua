@@ -50,6 +50,7 @@ end
 function CreateFrame()
     return {
         RegisterEvent = function(_, event) assert(event) end,
+        RegisterUnitEvent = function(_, _, unit) assert(unit == "player") end,
         SetScript = function(_, _, fn) onEvent = fn end,
     }
 end

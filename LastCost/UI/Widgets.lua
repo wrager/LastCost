@@ -1,6 +1,6 @@
 local _, ns = ...
 local displays = {}
--- Auctionator 360 anchors Refresh 110 pixels past TitleArea. Leave 8 pixels before the 32-pixel button.
+-- Auctionator anchors Refresh 110 pixels past TitleArea. Leave 8 pixels before the 32-pixel button.
 local titleRight = 110 - 32 - 8
 local markers = setmetatable({}, { __mode = "k" })
 

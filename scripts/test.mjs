@@ -161,6 +161,10 @@ async function run(suite, locale) {
                 assert(name == "OnEvent" and type(fn) == "function")
                 onEvent = fn
               end,
+              RegisterUnitEvent = function(self, name, unit)
+                assert(unit == "player")
+                self:RegisterEvent(name)
+              end,
               RegisterEvent = function(_, name)
                 assert(type(name) == "string" and not events[name])
                 events[name] = true

@@ -45,9 +45,15 @@ local auctionKinds = { AuctionWon = 1, BidPlaced = 2 }
 Enum = { BagIndex = { Backpack = 0 }, AuctionHouseNotification = auctionKinds }
 NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4
 local bags = { [0] = {}, [4] = {} }
+local unrelated = 103
 C_Container = {
     GetContainerNumSlots = function(bag) return bags[bag] and #bags[bag] or 0 end,
-    GetContainerItemInfo = function(bag, slot) return bags[bag][slot] end,
+    GetContainerItemID = function(bag, slot) return bags[bag][slot].itemID end,
+    GetContainerItemInfo = function(bag, slot)
+        local info = bags[bag][slot]
+        assert(info.itemID ~= unrelated, "Unrelated items must not require a stack lookup")
+        return info
+    end,
 }
 local function bagStack(bag, slot, itemID, stackCount)
     bags[bag][slot] = { itemID = itemID, stackCount = stackCount }
@@ -119,7 +125,7 @@ assert(tooltipAttachments == 1)
 for _, method in ipairs({ "CraftRecipe", "BuyMerchantItem", "BuybackItem", "StartCommoditiesPurchase",
     "ConfirmCommoditiesPurchase", "CancelCommoditiesPurchase" }) do assert(hooked[method], method) end
 assert(fire("PLAYER_ENTERING_WORLD"))
-assert(ns.batches == LastCostDB["3:Alpha Alliance"] and not ns.HasPrices() and blizzardRefreshes == 1)
+assert(ns.batches == LastCostDB["3:Alpha Alliance"] and not ns.HasPrices() and blizzardRefreshes == 0)
 assert(tooltipAttachments == 1 and not hooked.PlaceBid)
 function ah.PlaceBid() end
 assert(fire("ADDON_LOADED", "Blizzard_AuctionHouseUI") and hooked.PlaceBid)
@@ -127,8 +133,13 @@ ns.AttachCrafts()
 ns.AttachMerchant()
 ns.AttachAuctionPurchases()
 
-bagStack(0, 1, item, 1)
+bagStack(0, 1, hidden, 1)
 bagStack(4, 1, item, 2)
+bagStack(4, 2, unrelated, 1)
+BuyMerchantItem(1)
+bagStack(0, 1, item, 1)
+fire("BAG_UPDATE_DELAYED")
+assert(not ns.GetRecord(item), "An unreadable slot must not lower the initial bag count")
 BuyMerchantItem(1)
 fire("BAG_UPDATE_DELAYED")
 assert(not ns.GetRecord(item))
@@ -312,7 +323,8 @@ fire("ITEM_SEARCH_RESULTS_ADDED", itemKey)
 ah.PlaceBid(2, 700)
 assert(fire("AUCTION_HOUSE_SHOW_NOTIFICATION", auctionKinds.AuctionWon))
 record(item, 700, "auction")
-fire("ITEM_SEARCH_RESULTS_ADDED", { { auctionID = 3, quantity = 2, itemKey = itemKey, buyoutAmount = 800 } })
+searchResults[2] = { auctionID = 3, quantity = 2, itemKey = itemKey, buyoutAmount = 800 }
+fire("ITEM_SEARCH_RESULTS_ADDED", itemKey)
 ah.PlaceBid(3, 801)
 assert(fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 3))
 record(item, 800, "auction")
@@ -328,11 +340,13 @@ assert(fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 5))
 auctionRecord = record(item, 1200, "auction")
 
 for _, invalidID in ipairs({ 0, 2^53, 1.5, "2", hidden }) do
-    fire("ITEM_SEARCH_RESULTS_ADDED", { { auctionID = invalidID, itemKey = itemKey, buyoutAmount = 1400 } })
+    searchResults[1] = { auctionID = invalidID, itemKey = itemKey, buyoutAmount = 1400 }
+    fire("ITEM_SEARCH_RESULTS_ADDED", itemKey)
     ah.PlaceBid(invalidID, 1400)
     assert(not fire("AUCTION_HOUSE_SHOW_NOTIFICATION", auctionKinds.AuctionWon))
 end
-fire("ITEM_SEARCH_RESULTS_ADDED", { { auctionID = 6, itemKey = itemKey, buyoutAmount = 0 } })
+searchResults[1] = { auctionID = 6, itemKey = itemKey, buyoutAmount = 0 }
+fire("ITEM_SEARCH_RESULTS_ADDED", itemKey)
 ah.PlaceBid(6, 100)
 assert(not fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 6))
 ah.PlaceBid(4, 900)

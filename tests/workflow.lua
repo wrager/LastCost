@@ -14,6 +14,7 @@ function CreateFrame()
     return {
         SetScript = function(_, _, fn) onEvent = fn end,
         RegisterEvent = function(_, name) assert(name) end,
+        RegisterUnitEvent = function(_, _, unit) assert(unit == "player") end,
     }
 end
 function hooksecurefunc(_, method, fn) assert(method == "CraftRecipe") craft = fn end

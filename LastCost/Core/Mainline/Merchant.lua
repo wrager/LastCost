@@ -5,21 +5,20 @@ local pendingByItem = {}
 local buyAttached, buybackAttached
 
 local function bagCount(itemID)
-    if not C_Container or not C_Container.GetContainerNumSlots or not C_Container.GetContainerItemInfo
+    if not C_Container or not C_Container.GetContainerNumSlots
+        or not C_Container.GetContainerItemID or not C_Container.GetContainerItemInfo
         or not Enum or not Enum.BagIndex or not Enum.BagIndex.Backpack or not NUM_TOTAL_EQUIPPED_BAG_SLOTS then return end
     local total = 0
     for bag = Enum.BagIndex.Backpack, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            local info = C_Container.GetContainerItemInfo(bag, slot)
-            if not ns.IsReadable(info) then return end
-            if info then
-                info = ns.ReadableTable(info)
-                if not info or not ns.IsReadable(info.itemID) then return end
-                if ns.ItemID(info.itemID) == itemID then
-                    local count = ns.ItemID(info.stackCount)
-                    if not count then return end
-                    total = total + count
-                end
+            local id = C_Container.GetContainerItemID(bag, slot)
+            if not ns.IsReadable(id) then return end
+            if id == itemID then
+                local info = ns.ReadableTable(C_Container.GetContainerItemInfo(bag, slot))
+                if not info or ns.ItemID(info.itemID) ~= itemID then return end
+                local count = ns.ItemID(info.stackCount)
+                if not count then return end
+                total = total + count
             end
         end
     end
@@ -95,17 +94,13 @@ end
 function ns.ConfirmMerchantPurchases()
     if not next(pendingByItem) then return end
     prune(GetTime())
-    local confirmed
     for itemID, queue in pairs(pendingByItem) do
         local count = bagCount(itemID)
         while count and queue[1] and count >= queue.baseline + queue[1].expected do
             local entry = table.remove(queue, 1)
-            -- One arrival can satisfy only one purchase's expected quantity.
             queue.baseline = queue.baseline + entry.expected
             ns.SaveRecord(itemID, entry.unitCost, "vendor", time(), entry.player, entry.class)
-            confirmed = true
         end
         if #queue == 0 then pendingByItem[itemID] = nil end
     end
-    return confirmed
 end

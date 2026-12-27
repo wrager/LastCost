@@ -85,7 +85,14 @@ ns.SaveRecord(2847, 1450, "vendor")
 prices[copper.itemLink] = 2000
 first:SetItemInfo(copper)
 form.itemInfo = { itemID = copper.itemID, itemLink = copper.itemLink, location = slot, count = 2 }
+view:Hide()
+form:Hide()
 form:UpdateSalesPrice(2000)
+view:UpdateGroupHeights()
+assert(list.hidden and cost.hidden, "Hidden selling frames must skip price and bag updates")
+view:Show()
+form:Show()
+form:Update()
 view:UpdateGroupHeights()
 assert(not list.hidden and not profit.hidden, "Expected indicators for a sword with a known price and no auction key")
 assert(greenUp() and profit.text == "+<450>" .. one)
@@ -210,7 +217,7 @@ ns.SaveRecord(2847, 95000)
 ns.batches[118] = nil
 ns.RefreshSelling()
 assert(second.labels[1].hidden and second.textures[1].hidden)
-ns.RefreshSelling({ SaleItemFrame = { Price = {} }, BagListing = { View = {} } })
+ns.RefreshSelling({ SaleItemFrame = { Price = {} }, BagListing = { View = { IsVisible = function() return false end } } })
 
 ns.SaveRecord(2841, 248, "auction", 1800000000)
 form.itemInfo = { itemID = 2841, itemLink = "item:2841", count = 95 }
