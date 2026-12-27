@@ -10,84 +10,17 @@ local function isCurrent(purchase)
     return purchase and GetTime() - purchase.at <= PURCHASE_TTL
 end
 
-local function availableTiers(itemID)
-    local tiers = {}
-    local ah = C_AuctionHouse
-    if not ah.GetNumCommoditySearchResults or not ah.GetCommoditySearchResultInfo then return tiers end
-    local count = ns.ItemID(ah.GetNumCommoditySearchResults(itemID)) or 0
-    for i = 1, count do
-        local info = ns.ReadableTable(ah.GetCommoditySearchResultInfo(itemID, i))
-        if info and ns.IsReadable(info.numOwnerItems) then
-            local price, quantity = ns.WholeCopper(info.unitPrice), ns.ItemID(info.quantity)
-            local owned = info.numOwnerItems
-            owned = (owned == nil or owned == 0) and 0 or ns.ItemID(owned)
-            if price and quantity and owned and quantity > owned then
-                tiers[#tiers + 1] = { price = price, available = quantity - owned }
-            end
-        end
-    end
-    table.sort(tiers, function(a, b) return a.price < b.price end)
-    return tiers
-end
-
-local function matchingTier(tiers, quantity, total)
-    local sum, last, unused = 0, 1, 0
-    for i, tier in ipairs(tiers) do
-        local taken = math.min(quantity, tier.available)
-        sum = sum + taken * tier.price
-        quantity = quantity - taken
-        if sum > total then return end
-        if quantity == 0 then
-            if sum == total then return tier.price end
-            last, unused = i, tier.available - taken
-            break
-        end
-    end
-    if quantity > 0 then return end
-
-    local first, remaining = 1, tiers[1].available
-    if unused == 0 then
-        last = last + 1
-        unused = tiers[last] and tiers[last].available
-    end
-    -- Between tier boundaries each shift changes the total by the same amount.
-    while unused do
-        local shift = math.min(remaining, unused)
-        local price = tiers[last].price
-        local step = price - tiers[first].price
-        local shiftedTotal = sum + shift * step
-        if shiftedTotal >= total then
-            if (total - sum) % step == 0 then return price end
-            return
-        end
-        sum = shiftedTotal
-        remaining, unused = remaining - shift, unused - shift
-        if remaining == 0 then
-            first = first + 1
-            remaining = tiers[first].available
-        end
-        if unused == 0 then
-            last = last + 1
-            unused = tiers[last] and tiers[last].available
-        end
-    end
-end
-
 local function startCommodity(itemID, quantity)
     quoteAttempt = nil
     itemID, quantity = ns.ItemID(itemID), ns.ItemID(quantity)
     if not itemID or not quantity then return end
-    quoteAttempt = { itemID = itemID, quantity = quantity, tiers = availableTiers(itemID), at = GetTime() }
+    quoteAttempt = { itemID = itemID, quantity = quantity, at = GetTime() }
 end
 
-function events.COMMODITY_PRICE_UPDATED(updatedUnitPrice, updatedTotalPrice)
+function events.COMMODITY_PRICE_UPDATED(_, updatedTotalPrice)
     if not isCurrent(quoteAttempt) then return end
     local total = ns.WholeCopper(updatedTotalPrice)
-    quoteAttempt.unitCost = nil
-    if not total then return end
-    local quantity = quoteAttempt.quantity
-    quoteAttempt.unitCost = matchingTier(quoteAttempt.tiers, quantity, total)
-        or math.max(ns.WholeCopper(updatedUnitPrice) or 0, math.ceil(total / quantity))
+    quoteAttempt.unitCost = total and math.ceil(total / quoteAttempt.quantity)
 end
 
 local function confirmCommodity(itemID, quantity)

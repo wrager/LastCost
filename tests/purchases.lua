@@ -73,13 +73,11 @@ function GetBuybackItemLink() return "item:" .. item end
 function BuyMerchantItem() end
 function BuybackItem() end
 
-local tiers, searchResults, bidResults, auctionDetails = {}, {}, {}, {}
+local searchResults, bidResults, auctionDetails = {}, {}, {}
 C_AuctionHouse = {
     StartCommoditiesPurchase = function() end,
     ConfirmCommoditiesPurchase = function() end,
     CancelCommoditiesPurchase = function() end,
-    GetNumCommoditySearchResults = function(id) assert(id == item) return #tiers end,
-    GetCommoditySearchResultInfo = function(id, index) assert(id == item) return tiers[index] end,
     GetNumItemSearchResults = function(key) assert(key.itemID == item) return #searchResults end,
     GetItemSearchResultInfo = function(key, index) assert(key.itemID == item) return searchResults[index] end,
     GetNumBids = function() return #bidResults end,
@@ -228,9 +226,6 @@ C_TradeSkillUI.CraftRecipe(recipe, 3, choices)
 startCraft("standalone-vendor")
 assert(not finishCraft("standalone-vendor") and ns.GetRecord(item) == vendorRecord)
 
-local function tier(price, quantity, owned)
-    return { unitPrice = price, quantity = quantity, numOwnerItems = owned }
-end
 local function quoteCommodity(quantity, unitPrice, totalPrice)
     ah.StartCommoditiesPurchase(item, quantity)
     assert(not fire("COMMODITY_PRICE_UPDATED", unitPrice, totalPrice))
@@ -241,37 +236,23 @@ local function buyCommodity(quantity, unitPrice, totalPrice)
     assert(fire("COMMODITY_PURCHASE_SUCCEEDED"))
 end
 
-tiers = { tier(10, 7) }
 buyCommodity(3, 10, 30)
 local auctionRecord = record(item, 10, "auction")
 startCraft("standalone-auction")
 assert(not finishCraft("standalone-auction") and ns.GetRecord(item) == auctionRecord)
 
-tiers = { tier(9, 5, 4), tier(15, 2), tier(23, 9) }
-buyCommodity(3, 9, 39)
-record(item, 15, "auction")
+buyCommodity(3, 15, 39)
+record(item, 13, "auction")
 buyCommodity(4, 9, 62)
-record(item, 23, "auction")
-
-tiers = { tier(3, 5), tier(10, 3), tier(20, 3) }
-buyCommodity(4, 3, 26)
-record(item, 10, "auction")
-buyCommodity(4, 3, 50)
-record(item, 20, "auction")
-buyCommodity(4, 3, 60)
-record(item, 20, "auction")
-buyCommodity(4, 4, 61)
 record(item, 16, "auction")
-buyCommodity(4, 24, 61)
-record(item, 24, "auction")
-tiers = { tier(1, 10, 10), tier(2.5, 100), tier(7, 1) }
 buyCommodity(4, hidden, 22)
-record(item, 6, "auction")
-tiers = { tier(2, 1000000000), tier(8, 1000000000) }
-buyCommodity(1000000000, 2, 2000000000 + 6 * 750000000)
-auctionRecord = record(item, 8, "auction")
+auctionRecord = record(item, 6, "auction")
 
-tiers = { tier(66, 2), tier(88, 3) }
+quoteCommodity(3, 66, 220)
+fire("COMMODITY_PRICE_UPDATED", 66, hidden)
+ah.ConfirmCommoditiesPurchase(item, 3)
+assert(not fire("COMMODITY_PURCHASE_SUCCEEDED") and ns.GetRecord(item) == auctionRecord)
+
 for _, cancel in ipairs({ ah.CancelCommoditiesPurchase, function() fire("COMMODITY_PRICE_UNAVAILABLE") end }) do
     quoteCommodity(3, 66, 220)
     cancel()
@@ -312,7 +293,7 @@ quoteCommodity(2, 66, 132)
 fire("COMMODITY_PRICE_UNAVAILABLE")
 now = now + 10
 assert(fire("COMMODITY_PURCHASE_SUCCEEDED"))
-auctionRecord = record(item, 88, "auction")
+auctionRecord = record(item, 74, "auction")
 assert(not fire("COMMODITY_PURCHASE_SUCCEEDED") and ns.GetRecord(item) == auctionRecord)
 
 local largeAuctionID = 4294967297
