@@ -44,7 +44,7 @@ local function auctionatorPrice(id, link, reagent)
 end
 
 local function tsmItemString(id, link)
-    if link and type(TSM_API) == "table" and type(TSM_API.ToItemString) == "function" then
+    if link and type(TSM_API.ToItemString) == "function" then
         local ok, variant = pcall(TSM_API.ToItemString, link)
         variant = ok and ns.Readable(variant)
         if type(variant) == "string" and tonumber(variant:match("^i:(%d+)")) == id then return variant end
@@ -61,10 +61,13 @@ local function tsmPrice(id, link, reagent)
 end
 
 local function price(id, link, reagent)
-    if not ns.ItemID(id) then return end
-    if link and not ns.MatchingLink(id, link) then return end
-    -- Auctionator only recognizes hyperlink colors with alphanumeric names.
-    if link and not link:match("^|c%w+:?|H") then link = link:match("|H(item:[^|]+)|h") or link end
+    if link then
+        if not ns.MatchingLink(id, link) then return end
+        -- Auctionator only recognizes hyperlink colors with alphanumeric names.
+        if not link:match("^|c%w+:?|H") then link = link:match("|H(item:[^|]+)|h") or link end
+    elseif not ns.ItemID(id) then
+        return
+    end
     local first, second = auctionatorPrice, tsmPrice
     if LastCostSettings and LastCostSettings.priority == "TradeSkillMaster" then
         first, second = second, first

@@ -27,7 +27,7 @@ end
 function ns.QuoteAt(cost, buyout)
     if not buyout then return end
     local profit, mark = ns.SaleResult(buyout, cost, 1)
-    return { cost = cost, price = buyout, profit = profit, mark = mark }
+    return { price = buyout, profit = profit, mark = mark }
 end
 
 function ns.GetQuote(itemID, itemLink)

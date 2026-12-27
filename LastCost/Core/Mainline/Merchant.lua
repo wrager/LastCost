@@ -22,16 +22,6 @@ local function bagCount(itemID)
     return total
 end
 
-local function merchantCost(index)
-    if C_MerchantFrame and C_MerchantFrame.GetItemInfo then
-        local info = C_MerchantFrame.GetItemInfo(index)
-        if type(info) == "table" then return info.price, info.stackCount, info.hasExtendedCost, info.currencyID end
-    elseif GetMerchantItemInfo then
-        local _, _, price, stackCount, _, _, _, extendedCost, currencyID = GetMerchantItemInfo(index)
-        return price, stackCount, extendedCost, currencyID
-    end
-end
-
 local function prune(now)
     for itemID, queue in pairs(pendingByItem) do
         while queue[1] and now - queue[1].at > PURCHASE_TTL do table.remove(queue, 1) end
@@ -44,10 +34,11 @@ local function captureBuy(index, quantity)
     if not index then return end
     local itemID = ns.LinkItemID(GetMerchantItemLink(index))
     if not itemID then return end
-    local price, stackCount, extendedCost, currencyID = merchantCost(index)
-    price, stackCount = ns.WholeCopper(price), ns.ItemID(stackCount)
-    if not price or not stackCount or extendedCost or currencyID ~= nil then return end
-    if GetMerchantItemCostInfo(index) ~= 0 then return end
+    local info = C_MerchantFrame.GetItemInfo(index)
+    if type(info) ~= "table" then return end
+    local price, stackCount = ns.WholeCopper(info.price), ns.ItemID(info.stackCount)
+    if not price or not stackCount or info.hasExtendedCost or info.currencyID ~= nil
+        or GetMerchantItemCostInfo(index) ~= 0 then return end
     local expected = quantity == nil and stackCount or ns.ItemID(quantity)
     if not expected then return end
 

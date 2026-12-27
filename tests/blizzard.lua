@@ -20,9 +20,11 @@ function CreateFrame(kind, name, parent)
 end
 
 local function checkDisplay(form, ...)
-    local costLabel, amount, profitLabel, result = unpack(form.anchor.labels)
-    assert(costLabel.point[1] == "TOPLEFT" and amount.point[1] == "TOPRIGHT")
-    assert(profitLabel.point[5] < costLabel.point[5] and result.point[1] == "TOPRIGHT")
+    if #form.anchor.labels > 0 then
+        local costLabel, amount, profitLabel, result = unpack(form.anchor.labels)
+        assert(costLabel.point[1] == "TOPLEFT" and amount.point[1] == "TOPRIGHT")
+        assert(profitLabel.point[5] < costLabel.point[5] and result.point[1] == "TOPRIGHT")
+    end
     checkSaleRows(form.anchor, ...)
 end
 function hooksecurefunc(form, method, callback)
@@ -50,27 +52,26 @@ local function sale(item, price, count)
     return form
 end
 
-local adapter = ns.BlizzardAdapter
-assert(not adapter.isAvailable())
-adapter.refresh()
+ns.RefreshBlizzard()
+ns.CloseBlizzard()
 AuctionHouseFrame = { ItemSellFrame = {} }
-adapter.refresh()
+ns.RefreshBlizzard()
 local house = AuctionHouseFrame
 local item = sale(location(sword), 1527, 1)
 local commodity = sale(location(bronze), 314, 1)
 commodity.visible = false
 house.ItemSellFrame, house.CommoditiesSellFrame = item, commodity
-adapter.refresh()
+ns.RefreshBlizzard()
 assert(not item.anchor and not commodity.anchor)
 inCombat = false
-assert(adapter.isAvailable())
-adapter.refresh()
-adapter.refresh()
+ns.RefreshBlizzard()
+ns.RefreshBlizzard()
 checkDisplay(item, 1450, 0, 1, "vendor")
 ns.SaveRecord(sword, 1450, "auction")
 item.PriceInput.value = 1526
 item:UpdateTotalPrice()
 checkDisplay(item, 1450, -1, 1, "auction")
+assert(#commodity.anchor.labels == 0)
 checkDisplay(commodity)
 item.bid, item.PriceInput.value = 900, 0
 item:UpdateTotalPrice()
@@ -82,7 +83,11 @@ checkDisplay(item, 1450, 4, 3, "auction")
 item.visible = false
 item:OnHide()
 checkDisplay(item)
-commodity.visible = true
+commodity.visible, commodity.item = true, location(9999)
+commodity:OnShow()
+assert(#commodity.anchor.labels == 0)
+checkDisplay(commodity)
+commodity.item = location(bronze)
 commodity:OnShow()
 checkDisplay(commodity, 248, 50)
 commodity.quantity = 14
@@ -102,9 +107,10 @@ commodity:UpdateTotalPrice()
 checkDisplay(commodity)
 
 item.visible, commodity.item = true, location(bronze)
-adapter.refresh()
+ns.RefreshBlizzard()
 checkDisplay(item, 1450, 4, 3, "auction")
 checkDisplay(commodity, 248)
-adapter.close()
+ns.CloseBlizzard()
+assert(#item.anchor.labels == 4 and #commodity.anchor.labels == 4)
 checkDisplay(item)
 checkDisplay(commodity)

@@ -12,35 +12,12 @@ ns.RefreshSelling()
 ns.RefreshSelling()
 local title = form.TitleArea
 assert(#form.Price.labels == 0, "Keep sale estimates in the title area")
+assert(#title.labels == 0)
 checkSaleRows(title)
-local costLabel, cost, profitLabel, profit = unpack(title.labels)
 function title:GetWidth() return 600 end
 function title.Text:SetWidth(width) self.width = width end
 function title.Text:CanWordWrap() return self.wrapped ~= false end
 function title.Text:GetUnboundedStringWidth() return self:GetStringWidth() end
-function profit:GetStringWidth()
-    local text = (self.text or ""):gsub("|T.-|t", "  "):gsub("|cff%x%x%x%x%x%x(.-)|r", "%1")
-    return #text * 5
-end
-for _, label in ipairs(title.labels) do
-    assert(label.font == "GameFontNormalSmall" and label.wrapped == false)
-end
-local function checkColumns()
-    assert(cost.point[4] <= 70, "Keep the sale amounts clear of Refresh")
-    local right = title:GetWidth()
-    for _, pair in ipairs({ {cost, profit}, {costLabel, profitLabel} }) do
-        local upper, lower = unpack(pair)
-        for _, value in ipairs(pair) do
-            assert(value.point[1] == "TOPRIGHT" and value.point[2] == title and value.point[3] == "TOPRIGHT")
-            assert(value.point[4] < right)
-        end
-        assert(upper.point[4] == lower.point[4] and upper.point[5] > lower.point[5])
-        right = upper.point[4] - math.max(upper:GetStringWidth(), lower:GetStringWidth())
-    end
-    if title.Text.width and title.Text.width > 0 then
-        assert(title.Text.width + 9 < title:GetWidth() + right and not title.Text.wrapped)
-    end
-end
 local list = assert(first.textures[1], "Missing triangle texture for the indicator")
 for _, owners in ipairs({ 1, 2, 0 }) do
     offer.rowData.totalNumberOfOwners = math.max(1, owners)
@@ -59,6 +36,7 @@ local function redDown()
     return not list.hidden and equal.hidden and list.coords[3] == 0 and list.coords[4] == 1
         and list.color[1] == 1 and list.color[2] < 0.5
 end
+assert(#title.labels == 0)
 checkSaleRows(title)
 assert(greenUp() and #first.labels == 1 and #first.textures == 1)
 assert(first:OnClick() == sword and first:OnEnter() == sword.itemLink)
@@ -71,19 +49,47 @@ local copper = {
     itemLink = "|cnIQ2:|Hitem:2847::::::::32:1490:::::::::|h[Copper Shortsword]|h|r",
     itemCount = 2, locations = { slot, {} },
 }
+form.itemInfo = { itemID = copper.itemID, itemLink = copper.itemLink, location = slot, count = 2 }
+form:UpdateSalesPrice(2000)
+assert(#title.labels == 0)
+checkSaleRows(title)
 ns.SaveRecord(2847, 1450, "vendor")
 prices[copper.itemLink] = 2000
 first:SetItemInfo(copper)
-form.itemInfo = { itemID = copper.itemID, itemLink = copper.itemLink, location = slot, count = 2 }
 view:Hide()
 form:Hide()
 form:UpdateSalesPrice(2000)
 view:UpdateGroupHeights()
-assert(list.hidden and cost.hidden, "Hidden selling frames must skip price and bag updates")
+assert(list.hidden and #title.labels == 0, "Hidden selling frames must skip price and bag updates")
 view:Show()
 form:Show()
 form:Update()
 view:UpdateGroupHeights()
+local costLabel, cost, profitLabel, profit = unpack(title.labels)
+for _, label in ipairs(title.labels) do
+    assert(label.font == "GameFontNormalSmall" and label.wrapped == false)
+end
+function profit:GetStringWidth()
+    local text = (self.text or ""):gsub("|T.-|t", "  "):gsub("|cff%x%x%x%x%x%x(.-)|r", "%1")
+    return #text * 5
+end
+local function checkColumns()
+    assert(cost.point[4] <= 70, "Keep the sale amounts clear of Refresh")
+    local right = title:GetWidth()
+    for _, pair in ipairs({ {cost, profit}, {costLabel, profitLabel} }) do
+        local upper, lower = unpack(pair)
+        for _, value in ipairs(pair) do
+            assert(value.point[1] == "TOPRIGHT" and value.point[2] == title and value.point[3] == "TOPRIGHT")
+            assert(value.point[4] < right)
+        end
+        assert(upper.point[4] == lower.point[4] and upper.point[5] > lower.point[5])
+        right = upper.point[4] - math.max(upper:GetStringWidth(), lower:GetStringWidth())
+    end
+    if title.Text.width and title.Text.width > 0 then
+        assert(title.Text.width + 9 < title:GetWidth() + right and not title.Text.wrapped)
+    end
+end
+form:Update()
 assert(greenUp(), "Expected an indicator for a sword with a known price and no auction key")
 checkSaleRows(title, 1450, 450, 1, "vendor")
 checkColumns()
@@ -247,7 +253,7 @@ ns.RefreshSelling()
 assert(not profit.hidden and greenUp())
 assert(title.Text.width > 0)
 checkColumns()
-ns.AuctionatorAdapter.close()
+ns.CloseSelling()
 checkSaleRows(title)
 assert(title.Text.width == 0 and title.Text.wrapped)
 assert(list.hidden and equal.hidden)

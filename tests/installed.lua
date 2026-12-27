@@ -75,10 +75,10 @@ Auctionator.API.v1.RegisterForDBUpdate(addonName, function()
 end)
 db:SetPrice(tostring(item), 14000)
 listener:ReceiveEvent("prices")
-assert(quote.price == 14000 and quote.cost == 15000 and quote.profit == -1700)
+assert(quote.price == 14000 and quote.profit == -1700)
 db:SetPrice(tostring(item), 16000)
 listener:ReceiveEvent("complete")
-assert(quote.price == 16000 and quote.cost == 15000 and quote.profit == 200)
+assert(quote.price == 16000 and quote.profit == 200)
 
 local bear = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
 local eagle = "item:8211::::::::14:1485::1:1:12718:1:28:5239:::::"

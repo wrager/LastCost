@@ -93,13 +93,12 @@ local function smallFont(row)
     if row.rightFont then row.right:SetFontObject(GameFontNormalSmall) end
 end
 
-local function writeRow(tip, rows, index, label, value, r, g, b)
-    r, g, b = r or 1, g or 1, b or 1
+local function writeRow(tip, rows, index, label, value)
     local green, blue = 1, 1
     if index == 1 then green, blue = 0.82, 0 end
     local row = rows[index]
     if not row then
-        tip:AddDoubleLine(label, value, 1, green, blue, r, g, b)
+        tip:AddDoubleLine(label, value, 1, green, blue, 1, 1, 1)
         local line = tip:NumLines()
         row = { left = tip:GetLeftLine(line), right = tip:GetRightLine(line) }
         rows[index] = row
@@ -108,7 +107,7 @@ local function writeRow(tip, rows, index, label, value, r, g, b)
         row.left:SetText(label)
         row.left:SetTextColor(1, green, blue)
         row.right:SetText(value)
-        row.right:SetTextColor(r, g, b)
+        row.right:SetTextColor(1, 1, 1)
         row.left:Show()
         row.right:Show()
     end
@@ -188,8 +187,8 @@ local function showRecord(tip, block, allowExpand)
 
     local profit, mark
     if materials then profit, mark = ns.SaleResult(quote.price, cost, total) end
-    local unit = ns.FormatPercent(quote.profit, cost) .. ", " .. ns.FormatProfit(quote.profit, quote.mark, money)
-    local result = amounts(unit, profit and ns.FormatProfit(profit, mark, money), total)
+    local result = ns.FormatPercent(quote.profit, cost) .. ", "
+        .. amounts(ns.FormatProfit(quote.profit, quote.mark, money), profit and ns.FormatProfit(profit, mark, money), total)
     writeRow(tip, rows, count + 1, ns.Text.profit, result .. " " .. ns.InlineMarker(profit and mark or quote.mark))
     return count + 1
 end

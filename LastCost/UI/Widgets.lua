@@ -54,13 +54,17 @@ local function positionColumn(anchor, upper, lower, right, complete)
 end
 
 function ns.ShowSale(anchor, itemID, buyout, quantity, inTitle)
-    local display = displays[anchor] or makeDisplay(anchor, inTitle)
-    local record = ns.GetRecord(itemID)
+    if not anchor then return end
+    local record = itemID and ns.GetRecord(itemID)
+    local display = displays[anchor]
     if not record then
-        for _, label in ipairs(display) do label:Hide() end
-        fitName(anchor, display)
+        if display then
+            for _, label in ipairs(display) do label:Hide() end
+            fitName(anchor, display)
+        end
         return
     end
+    display = display or makeDisplay(anchor, inTitle)
 
     local costLabel, costValue, profitLabel, profitValue = unpack(display)
     local cost = record.cost

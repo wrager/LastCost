@@ -4,7 +4,6 @@ ns.CraftEvents = events
 
 local activeRecipe, lastGUID, failure
 local attached
-local function clock() return GetTime and GetTime() or time and time() end
 local function recipe(id, count, selected, level, hooked, guid)
     id = ns.ItemID(id)
     if not id then return end
@@ -38,15 +37,14 @@ local function recipe(id, count, selected, level, hooked, guid)
 end
 
 local function reagentCost(itemID, count)
-    itemID = ns.ItemID(itemID)
     count = ns.ItemID(count)
-    local price = itemID and ns.ReagentPrice(itemID)
-    if price and count then return price * count end
+    local price = count and ns.ReagentPrice(itemID)
+    if price then return price * count end
 end
 
 local function materials(craft)
     local slots = craft.slots
-    if type(slots) ~= "table" or type(slots[1]) ~= "table" then return end
+    if type(slots) ~= "table" then return end
     local sum = 0
     for _, slot in ipairs(slots) do
         if type(slot) ~= "table" then return end
@@ -91,7 +89,7 @@ local function capture(id, count, selected, level)
     -- A synchronous rejection precedes the CraftRecipe hook in the same frame.
     local rejected = failure
     failure = nil
-    if rejected and rejected.id == recipeID and rejected.at == clock() then
+    if rejected and rejected.id == recipeID and rejected.at == GetTime() then
         if rejected.series then activeRecipe = rejected.series end
         return
     end
@@ -168,8 +166,8 @@ local function cancel(unit, guid, id, interrupted)
     if interrupted then
         if failure and failure.id == id then failure = nil end
     elseif id then
-        local at = clock()
-        if at and not (failure and failure.series and failure.at == at) then
+        local at = GetTime()
+        if not (failure and failure.series and failure.at == at) then
             failure = { id = id, at = at, series = series }
         end
     end

@@ -12,6 +12,10 @@ end
 C_CurrencyInfo = { GetCoinTextureString = coins }
 
 function checkSaleRows(anchor, cost, profit, quantity, source)
+    if not cost and #anchor.labels == 0 then
+        assert(not profit)
+        return
+    end
     assert(#anchor.labels == 4, "Expected a unit cost row and a sale profit row")
     local costLabel, unit, profitLabel, result = unpack(anchor.labels)
     assert(costLabel.hidden == (not cost) and unit.hidden == (not cost))

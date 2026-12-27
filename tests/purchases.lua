@@ -16,7 +16,7 @@ end }
 function ns.RefreshTooltips() refreshes = refreshes + 1 end
 function ns.AttachTooltips() tooltipAttachments = tooltipAttachments + 1 end
 AuctionHouseFrame = {}
-function ns.BlizzardAdapter.refresh() blizzardRefreshes = blizzardRefreshes + 1 end
+function ns.RefreshBlizzard() blizzardRefreshes = blizzardRefreshes + 1 end
 
 local function fire(event, ...)
     local before = refreshes
@@ -68,13 +68,7 @@ local hidden = {}
 function issecretvalue(value) return value == hidden end
 function GetMerchantItemLink(index) return "item:" .. merchant[index].itemID end
 function GetMerchantItemCostInfo(index) return merchant[index].costItems end
-local modernMerchant = { GetItemInfo = function(index) return merchant[index] end }
-C_MerchantFrame = modernMerchant
-function GetMerchantItemInfo(index)
-    assert(not C_MerchantFrame.GetItemInfo, "Use modern merchant data whenever the API is available")
-    local info = merchant[index]
-    return "Test Item", 1, info.price, info.stackCount, -1, true, true, info.hasExtendedCost, info.currencyID
-end
+C_MerchantFrame = { GetItemInfo = function(index) return merchant[index] end }
 function GetBuybackItemLink() return "item:" .. item end
 function BuyMerchantItem() end
 function BuybackItem() end
@@ -219,18 +213,6 @@ for _, quantity in ipairs({ 0, -1, 1.5, false, "2" }) do
     fire("BAG_UPDATE_DELAYED")
     assert(ns.GetRecord(bundle) == bundleRecord, "Invalid non-nil quantity changed the record")
 end
-C_MerchantFrame = {}
-merchant[2].currencyID = 12
-BuyMerchantItem(2, 2)
-bags[0][2].stackCount = bags[0][2].stackCount + 2
-fire("BAG_UPDATE_DELAYED")
-assert(ns.GetRecord(bundle) == bundleRecord, "The legacy merchant API also reports currencies")
-merchant[2].currencyID, merchant[2].price = nil, 137
-BuyMerchantItem(2, 2)
-bags[0][2].stackCount = bags[0][2].stackCount + 2
-fire("BAG_UPDATE_DELAYED")
-record(bundle, 35, "vendor")
-C_MerchantFrame = modernMerchant
 
 C_TradeSkillUI.CraftRecipe(recipe, 3, choices)
 startCraft("standalone-vendor")

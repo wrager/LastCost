@@ -48,16 +48,19 @@ function GetAutoCompleteRealms() return realms end
 local attachments = 0
 function ns.AttachCrafts() attachments = attachments + 1 end
 local sellingReady, sellingRefreshes = false, 0
-local adapter = ns.AuctionatorAdapter
-function adapter.attach()
-    assert(not sellingReady)
-    sellingReady = true
-    ns.WatchSelling()
-end
-function adapter.refresh()
+local watchSelling, refreshSelling = ns.WatchSelling, ns.RefreshSelling
+local function trackSelling()
     assert(sellingReady)
     current = ns.GetQuote(101)
     sellingRefreshes = sellingRefreshes + 1
+end
+ns.RefreshSelling = trackSelling
+function ns.WatchSelling()
+    assert(not sellingReady)
+    ns.RefreshSelling = refreshSelling
+    watchSelling()
+    sellingReady = true
+    ns.RefreshSelling = trackSelling
 end
 local source = { API = { v1 = {
     RegisterForDBUpdate = function(caller, fn)
@@ -115,18 +118,6 @@ assert(LastCostDB == saved and saved.untouched and saved.version == 1)
 tick()
 Auctionator = source
 Auctionator.Constants = { IsForever = true }
-for _, failed in ipairs({ "create", "subscribe" }) do
-    Item = {}
-    function Item:CreateFromItemID(id)
-        if failed == "create" then error("Cannot create item") end
-        return self
-    end
-    function Item:ContinueOnItemLoad() error("Cannot subscribe") end
-    ns.WatchSelling()
-    assert(onPrice == ns.ScheduleRefresh)
-    onPrice = nil
-end
-Item = nil
 fire("ADDON_LOADED", "Auctionator")
 assert(onPrice == ns.ScheduleRefresh)
 tick()
@@ -184,14 +175,14 @@ tick()
 assert(ns.batches == realm)
 local blizzard = 0
 AuctionHouseFrame = {}
-function ns.BlizzardAdapter.refresh() blizzard = blizzard + 1 end
+function ns.RefreshBlizzard() blizzard = blizzard + 1 end
 fire("ADDON_LOADED", "Blizzard_AuctionHouseUI")
 fire("ADDON_LOADED", "Auctionator")
 tick()
 assert(attachments == 1 and blizzard == 1)
 local reset, blizzardClosed = 0, 0
-function adapter.close() reset = reset + 1 end
-function ns.BlizzardAdapter.close() blizzardClosed = blizzardClosed + 1 end
+function ns.CloseSelling() reset = reset + 1 end
+function ns.CloseBlizzard() blizzardClosed = blizzardClosed + 1 end
 fire("AUCTION_HOUSE_CLOSED")
 assert(reset == 1 and blizzardClosed == 1, "Closing the auction house must clear both sale forms")
 fire("UNIT_SPELLCAST_FAILED_QUIET", "player", "rejected", 101)
@@ -205,8 +196,8 @@ function Auctionator.API.v1.GetAuctionPriceByItemLink(caller, link)
     return loaded and 1200 or 900
 end
 function ns.RefreshTooltips() tooltip = ns.GetQuote(8211, vest) end
-function ns.BlizzardAdapter.refresh() marker = ns.GetQuote(8211, vest).mark end
-function adapter.refresh() sellingMarker = ns.GetQuote(8211, vest).mark end
+function ns.RefreshBlizzard() marker = ns.GetQuote(8211, vest).mark end
+function ns.RefreshSelling() sellingMarker = ns.GetQuote(8211, vest).mark end
 fire("BAG_UPDATE_DELAYED")
 tick()
 assert(tooltip.profit == -145 and not marker and not sellingMarker)
@@ -243,7 +234,7 @@ fire("UNIT_SPELLCAST_SUCCEEDED", "player", "priced-craft", 101)
 tick()
 assert(ns.GetRecord(8211).cost == 1300 and tooltip.profit == -160 and marker == "-" and sellingMarker == "-")
 
-function adapter.refresh() error("Auctionator frame replaced", 0) end
+function ns.RefreshSelling() error("Auctionator frame replaced", 0) end
 fire("BAG_UPDATE_DELAYED")
 local ok, message = pcall(tick)
 assert(not ok and message == "Auctionator frame replaced", "The original error must reach the game")

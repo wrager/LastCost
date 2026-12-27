@@ -30,18 +30,13 @@ local function watchSale(form)
     showSale(form)
 end
 
-function ns.RefreshBlizzard(form)
-    if form then return showSale(form) end
+function ns.RefreshBlizzard()
     local frame = AuctionHouseFrame
     if not frame then return end
     watchSale(frame.ItemSellFrame)
     watchSale(frame.CommoditiesSellFrame)
 end
 
-ns.BlizzardAdapter = {
-    isAvailable = function() return AuctionHouseFrame ~= nil end,
-    refresh = ns.RefreshBlizzard,
-    close = function()
-        for _, anchor in pairs(anchors) do ns.ShowSale(anchor, nil) end
-    end,
-}
+function ns.CloseBlizzard()
+    for _, anchor in pairs(anchors) do ns.ShowSale(anchor, nil) end
+end

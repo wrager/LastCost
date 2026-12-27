@@ -19,7 +19,7 @@ for _, row in ipairs({
     price = row[1]
     local q = quote()
     assert(q.mark == row[2] and q.profit == row[3], price)
-    assert(q.price == price and q.cost == 15000)
+    assert(q.price == price)
 end
 ns.SaveRecord(id, 19)
 price = 21

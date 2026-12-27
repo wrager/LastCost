@@ -10,7 +10,7 @@ local function emit(...) receiver:ReceiveEvent(...) end
 AuctionatorCancellingFrameMixin = { OnLoad = function(self) self.loaded = true end }
 AuctionatorSellingFrame = tab
 function view:IsVisible() return false end
-ns.AuctionatorAdapter.attach()
+ns.WatchSelling()
 local frame, box = cancellingTab()
 AuctionatorCancellingFrame = frame
 AuctionatorCancellingFrameMixin.OnLoad(frame)
@@ -61,7 +61,7 @@ emit("status", bronze.id, false, nil, 0)
 assert(not mark(b))
 emit("status", bronze.id, true, 240, 4)
 assert(mark(b) == "-")
-ns.AuctionatorAdapter.close()
+ns.CloseSelling()
 listing:UpdateTable()
 assert(mark(b) == "+")
 listing.shown = false
@@ -114,5 +114,5 @@ emit("start")
 assert(mark(a) == "+" and mark(b) == "+")
 emit("status", secondLot.id, false, 262, 0)
 assert(mark(b) == "=")
-ns.AuctionatorAdapter.close()
+ns.CloseSelling()
 assert(not mark(a) and not mark(b))

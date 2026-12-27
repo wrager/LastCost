@@ -2,14 +2,13 @@ local _, ns = ...
 local frame = CreateFrame("Frame")
 local queued, loggedIn, inWorld, active, watchingAuctionator
 local auctionOpen = false
-local auctionator, blizzard = ns.AuctionatorAdapter, ns.BlizzardAdapter
 
 local function refresh()
     queued = nil
     ns.RefreshTooltips()
     if not auctionOpen then return end
-    if watchingAuctionator then auctionator.refresh() end
-    if blizzard.isAvailable() then blizzard.refresh() end
+    if watchingAuctionator then ns.RefreshSelling() end
+    ns.RefreshBlizzard()
 end
 
 function ns.ScheduleRefresh()
@@ -28,9 +27,9 @@ local function connect()
         ns.AttachAuctionPurchases()
         ns.AttachTooltips()
     end
-    if not watchingAuctionator and auctionator.isAvailable() then
+    if not watchingAuctionator and ns.HasAuctionator() then
         watchingAuctionator = true
-        auctionator.attach()
+        ns.WatchSelling()
     end
     if not inWorld then return end
     ns.OpenMarket(ns.MarketKey())
@@ -96,8 +95,8 @@ function events.AUCTION_HOUSE_CLOSED()
         for event in pairs(auctionEvents) do frame:UnregisterEvent(event) end
     end
     purchases.AUCTION_HOUSE_CLOSED()
-    blizzard.close()
-    auctionator.close()
+    ns.CloseBlizzard()
+    ns.CloseSelling()
 end
 
 function events.BAG_UPDATE_DELAYED()

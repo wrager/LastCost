@@ -1,6 +1,4 @@
 local addonName, ns = ...
-local adapter = { isAvailable = ns.HasAuctionator }
-ns.AuctionatorAdapter = adapter
 local view, form, titleArea, database
 local marked = setmetatable({}, { __mode = "k" })
 
@@ -86,9 +84,9 @@ local function showAuctions()
     end
 end
 
-function adapter.close()
+function ns.CloseSelling()
     scanPrices = {}
-    if titleArea then ns.ShowSale(titleArea, nil) end
+    ns.ShowSale(titleArea, nil)
     for target in pairs(marked) do
         ns.ShowMarker(target, nil)
         marked[target] = nil
@@ -99,7 +97,8 @@ function scanListener:ReceiveEvent(event, auctionID, _, minimum)
     if event == Auctionator.Cancelling.Events.UndercutScanStart then
         scanPrices = {}
     else
-        if type(auctionID) ~= "number" or auctionID <= 0 or auctionID % 1 ~= 0 then return end
+        auctionID = ns.WholeCopper(auctionID)
+        if not auctionID then return end
         -- A scanned listing without a buyout must not reuse a stale database price.
         scanPrices[auctionID] = ns.WholeCopper(minimum) or false
     end
@@ -150,12 +149,11 @@ function ns.WatchSelling()
     if register then register(addonName, ns.ScheduleRefresh) end
     if Auctionator.Constants and Auctionator.Constants.IsForever then
         -- Auctionator builds its localized gear suffix index when this sample loads.
-        pcall(function() Item:CreateFromItemID(10259):ContinueOnItemLoad(ns.ScheduleRefresh) end)
+        if Item and Item.CreateFromItemID then
+            Item:CreateFromItemID(10259):ContinueOnItemLoad(ns.ScheduleRefresh)
+        end
     end
     hook(AuctionatorSellingTabMixin, "OnLoad", ns.RefreshSelling)
     hook(AuctionatorCancellingFrameMixin, "OnLoad", attachCancelling)
     ns.RefreshSelling()
 end
-
-adapter.attach = ns.WatchSelling
-adapter.refresh = ns.RefreshSelling
