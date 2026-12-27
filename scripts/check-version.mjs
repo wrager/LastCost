@@ -1,12 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-const baseline = {
-  "0.2.0": {
-    commit: "aeaf1743f35bd3c04930f11f278df4f932ad387c",
-    tree: "42e07ba91088cf86ec9527dbb575bab71b10fbc2",
-  },
-};
 const toc = "LastCost/LastCost.toc";
 const staged = process.argv[2] === "--staged";
 const git = (...args) => execFileSync("git", ["--no-replace-objects", ...args], { encoding: "utf8" });
@@ -30,8 +24,8 @@ function readVersion() {
 }
 
 function compareVersions(a, b) {
-  const left = a.split(".").map(BigInt);
-  const right = b.split(".").map(BigInt);
+  const left = a.split(".").map(Number);
+  const right = b.split(".").map(Number);
   for (let i = 0; i < left.length; i++) {
     if (left[i] !== right[i]) return left[i] > right[i] ? 1 : -1;
   }
@@ -42,9 +36,9 @@ function releaseTags(...args) {
   return git("tag", ...args).split(/\r?\n/).filter(tag => tag.startsWith("v") && validVersion.test(tag.slice(1)));
 }
 
-function resolveTree(ref, addon = "LastCost") {
+function resolveTree(ref) {
   try {
-    return git("rev-parse", "--verify", "--quiet", ref + ":" + addon).trim();
+    return git("rev-parse", "--verify", "--quiet", ref + ":LastCost").trim();
   } catch (error) {
     if (error.status !== 1) throw error;
   }
@@ -57,26 +51,23 @@ function checkVersion() {
   }
   const version = readVersion();
   if (metadata) return;
-  const merged = releaseTags("--merged", "HEAD");
-  const releases = [...Object.keys(baseline), ...merged.map(tag => tag.slice(1))].sort(compareVersions);
+  const releases = releaseTags("--merged", "HEAD").map(tag => tag.slice(1)).sort(compareVersions);
   const latest = releases.at(-1);
-  const order = compareVersions(version, latest);
-  if (order < 0) throw new Error("Version " + version + " is older than v" + latest + ".");
+  if (latest && compareVersions(version, latest) < 0) {
+    throw new Error("Version " + version + " is older than v" + latest + ".");
+  }
 
   function requireTree(ref, expected) {
     const tree = staged ? git("write-tree", "--prefix=LastCost/").trim() : resolveTree("HEAD");
-    const dirty = !staged && git("status", "--porcelain", "--untracked-files=all", "--", "LastCost", "LastCraftCost");
+    const dirty = !staged && git("status", "--porcelain", "--untracked-files=all", "--", "LastCost");
     if (!tree || dirty || tree !== expected) {
       throw new Error("Version " + version + " is already frozen at " + ref +
         ", but files in LastCost/ changed. Bump version in package.json, package-lock.json and " + toc + ".");
     }
   }
-  const original = baseline[version];
-  if (original) requireTree(original.commit, original.tree);
   for (const tag of releaseTags("--list")) {
     if (compareVersions(version, tag.slice(1)) === 0) {
-      const ref = "refs/tags/" + tag;
-      requireTree(tag, resolveTree(ref) ?? resolveTree(ref, "LastCraftCost"));
+      requireTree(tag, resolveTree("refs/tags/" + tag));
     }
   }
 }

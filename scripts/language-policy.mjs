@@ -1,6 +1,4 @@
 const localeFile = "LastCost/Core/Locale.lua";
-const legacyLocaleFile = "LastCraftCost/Locale.lua";
-const legacyLocaleRevision = "7e299f9b2a1a4ca3e35f0609f431066e839c8d21";
 const manifest = "LastCost/LastCost.toc";
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const nonAscii = /[^\t\r\n\x20-\x7e]/;
@@ -71,17 +69,17 @@ export function checkIcon(bytes) {
   }
 }
 
-export function checkSnapshot(files, { revision, beforeRename } = {}) {
+export function checkSnapshot(files) {
   for (const [path, bytes] of files) {
     try {
       checkText(path);
-      if (!beforeRename && (path === "LastCraftCost" || path.startsWith("LastCraftCost/"))) {
+      if (path === "LastCraftCost" || path.startsWith("LastCraftCost/")) {
         throw new Error("Use LastCost/ instead of LastCraftCost/");
       }
-      if (path === "LastCost/Locale.lua" || (path === legacyLocaleFile && revision !== legacyLocaleRevision)) {
+      if (path === "LastCost/Locale.lua") {
         throw new Error("Use " + localeFile);
       }
-      if (path === "LastCost/Icon.tga" || path === "LastCraftCost/Icon.tga") {
+      if (path === "LastCost/Icon.tga") {
         checkIcon(bytes);
         continue;
       }
@@ -92,8 +90,8 @@ export function checkSnapshot(files, { revision, beforeRename } = {}) {
         continue;
       }
       let text = utf8.decode(bytes);
-      if (path === localeFile || path === "LastCraftCost/Core/Locale.lua" || path === legacyLocaleFile) text = parseLocales(text);
-      else if (path === manifest || path === "LastCraftCost/LastCraftCost.toc") text = parseManifest(text);
+      if (path === localeFile) text = parseLocales(text);
+      else if (path === manifest) text = parseManifest(text);
       else if (path.endsWith(".md")) text = documentation(path, text);
       checkText(text);
     } catch (error) {

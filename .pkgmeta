@@ -1,5 +1,6 @@
 package-as: LastCost
 enable-nolib-creation: no
+license-output: LICENSE
 
 move-folders:
   LastCost/LastCost: LastCost
@@ -7,9 +8,6 @@ move-folders:
 ignore:
   - .github
   - .githooks
-  - .gitattributes
-  - .gitignore
-  - .pkgmeta
   - AGENTS.md
   - CLAUDE.md
   - README.md

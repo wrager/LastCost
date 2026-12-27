@@ -5,9 +5,7 @@ import { checkSnapshot, checkText } from "./language-policy.mjs";
 
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const objectId = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
-const blobs = new Map();
-const legacyBaseline = "7cb4523e5d9fe533798c2c192ee9eb049735b857";
-const preRename = "ff1736f21c647a5ec9e55ead7b44456749524667";
+const verifiedBaseline = "3086ca5898d14c41cb8dfd757ab97cc84872bd20";
 
 function git(args, input) {
   const result = spawnSync("git", ["--no-replace-objects", ...args], {
@@ -28,49 +26,34 @@ function withContext(label, check, separator = ": ") {
   }
 }
 
-function readObjects(ids, type, visit) {
-  const batchSize = 128;
-  for (let start = 0; start < ids.length; start += batchSize) {
-    const batch = ids.slice(start, start + batchSize);
-    const data = git(["cat-file", "--batch"], batch.join("\n") + "\n");
-    let offset = 0;
-    for (const id of batch) {
-      const headerEnd = data.indexOf(10, offset);
-      const [hash, kind, size] = data.toString("latin1", offset, headerEnd).split(" ");
-      const end = headerEnd + 1 + Number(size);
-      if (hash !== id || kind !== type || data[end] !== 10) {
-        throw new Error("Cannot read Git " + type + " " + id);
-      }
-      visit(id, data.subarray(headerEnd + 1, end));
-      offset = end + 1;
-    }
-  }
-}
-
-function checkGitSnapshot(listing, history) {
-  const entries = new Map();
-  for (const entry of utf8.decode(listing).split("\0")) {
+function checkGitSnapshot(listing) {
+  const parts = utf8.decode(listing).split("\0");
+  const files = new Map();
+  for (let i = 0; i < parts.length; i++) {
+    const entry = parts[i];
     if (!entry) continue;
-    const tab = entry.indexOf("\t");
-    const [mode, typeOrId, idOrStage] = entry.slice(0, tab).split(" ");
-    const path = entry.slice(tab + 1);
-    const id = typeOrId === "blob" ? idOrStage : typeOrId;
+    let mode, id, path, valid;
+    if (entry.startsWith(":")) {
+      const [, nextMode, , nextId, status = ""] = entry.slice(1).split(" ");
+      mode = nextMode;
+      id = nextId;
+      path = parts[i += status.startsWith("R") || status.startsWith("C") ? 2 : 1];
+      valid = Boolean(path);
+    } else {
+      const tab = entry.indexOf("\t");
+      const [stageMode, stageId, stage] = entry.slice(0, tab).split(" ");
+      mode = stageMode;
+      id = stageId;
+      path = entry.slice(tab + 1);
+      valid = tab >= 0 && stage === "0";
+    }
     if (mode === "120000") throw new Error(path + ": Symbolic links are not supported");
-    if (!["100644", "100755"].includes(mode) || (typeOrId !== "blob" && idOrStage !== "0") || !objectId.test(id)) {
+    if (!["100644", "100755"].includes(mode) || !valid || !objectId.test(id)) {
       throw new Error(path + ": unmerged or unsupported entry");
     }
-    entries.set(path, id);
+    if (!files.has(path)) files.set(path, git(["cat-file", "blob", id]));
   }
-
-  const ids = new Set(entries.values());
-  for (const id of blobs.keys()) {
-    if (!ids.has(id)) blobs.delete(id);
-  }
-  const missing = [...ids].filter(id => !blobs.has(id));
-  readObjects(missing, "blob", (id, bytes) => blobs.set(id, Buffer.from(bytes)));
-  const files = new Map();
-  for (const [path, id] of entries) files.set(path, blobs.get(id));
-  checkSnapshot(files, history);
+  checkSnapshot(files);
 }
 
 function checkWorktree() {
@@ -95,31 +78,30 @@ function checkWorktree() {
   checkSnapshot(files);
 }
 
+function hasCommit(rev) {
+  return git(["cat-file", "--batch-check=%(objecttype)"], rev + "^{commit}\n").toString().trim() === "commit";
+}
+
 function checkHistory(ref, base) {
   if (git(["rev-parse", "--is-shallow-repository"]).toString().trim() !== "false") {
     throw new Error("Cannot check shallow history. Fetch the full repository first.");
   }
   const tip = git(["rev-parse", "--verify", "--end-of-options", ref + "^{commit}"]).toString().trim();
   const revisions = [tip];
-  if (base && !/^0+$/.test(base)) {
-    const previous = git(["cat-file", "--batch-check=%(objectname)"], base + "^{commit}\n").toString().trim();
-    if (objectId.test(previous)) revisions.push("^" + previous);
-  }
-  const hasCommit = id => git(["cat-file", "--batch-check=%(objecttype)"], id + "^{commit}\n").toString().trim() === "commit";
-  if (hasCommit(legacyBaseline)) revisions.push("^" + legacyBaseline);
-  const preRenameHistory = new Set(hasCommit(preRename) ? git(["rev-list", preRename, "--"]).toString().trim().split("\n") : []);
+  if (base && !/^0+$/.test(base) && hasCommit(base)) revisions.push("^" + base + "^{commit}");
+  if (hasCommit(verifiedBaseline)) revisions.push("^" + verifiedBaseline);
   const ids = git(["rev-list", ...revisions, "--"]).toString().split("\n").filter(Boolean);
-  readObjects(ids, "commit", (id, bytes) => {
+  for (const id of ids) {
     withContext("commit " + id, () => {
-      const separator = bytes.indexOf("\n\n");
+      const commit = git(["cat-file", "commit", id]);
+      const separator = commit.indexOf("\n\n");
       if (separator < 0) throw new Error("Invalid commit header");
-      checkText(utf8.decode(bytes.subarray(separator + 2)));
+      checkText(utf8.decode(commit.subarray(separator + 2)));
     });
-    withContext(id, () => checkGitSnapshot(git(["ls-tree", "-rz", "--full-tree", id]), {
-      revision: id,
-      beforeRename: preRenameHistory.has(id),
-    }), " ");
-  });
+    withContext(id, () => checkGitSnapshot(
+      git(["diff-tree", "-r", "-z", "--no-commit-id", "--diff-filter=ACMRT", "-m", "--root", id])
+    ), " ");
+  }
 }
 
 function checkPush() {

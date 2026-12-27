@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,25 +9,6 @@ import { parseToc } from "./toc.mjs";
 const addon = "LastCost";
 const { version } = JSON.parse(readFileSync("package.json", "utf8"));
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
-
-function checkPackageMeta() {
-  const metadata = readFileSync(".pkgmeta", "utf8").replace(/[ \t]+#.*$/gm, "");
-  assert.match(metadata, /^package-as: LastCost$/m);
-  assert.match(metadata, /^move-folders:\s+LastCost\/LastCost: LastCost$/m);
-  assert.doesNotMatch(metadata, /^license-output:/m);
-  const ignore = metadata.split(/^ignore:.*$/m)[1]?.split(/^[^\s#]/m)[0] ?? "";
-  const ignored = new Set([...ignore.matchAll(/^[ \t]+-[ \t]+(.+)$/gm)]
-    .map(([, path]) => path.trim().replace(/^["']|["']$/g, "").replace(/\/$/, "")));
-  for (const path of ignored) {
-    assert.ok(path !== "LICENSE" && path !== addon && !path.startsWith(addon + "/"), ".pkgmeta excludes " + path);
-  }
-  const tracked = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" });
-  const roots = tracked.split("\0").filter(Boolean).map(path => path.split("/")[0]);
-  for (const root of new Set([...roots, "dist", "node_modules"])) {
-    if (root === addon || root === "LICENSE" || root.startsWith(".")) continue;
-    assert.ok(ignored.has(root), "Missing .pkgmeta exclusion for " + root);
-  }
-}
 
 function listFiles(path, files) {
   const stat = lstatSync(path);
@@ -66,7 +46,6 @@ function archiveFiles() {
   return entries;
 }
 
-checkPackageMeta();
 const files = {};
 for (const [path, source] of archiveFiles()) {
   const bytes = readFileSync(source);

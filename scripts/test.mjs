@@ -10,6 +10,8 @@ const { values, positionals: selected } = parseArgs({
   allowPositionals: true,
 });
 const addon = "LastCost";
+const normalize = path => path.replaceAll(sep, "/");
+const compiled = new Set();
 const read = file => readFileSync(file, "utf8").replace(/^\uFEFF/, "");
 const toc = read(join(addon, addon + ".toc"));
 const manifest = parseToc(toc);
@@ -20,7 +22,7 @@ assert.doesNotMatch(toc, /^## (?:RequiredDeps|Dependencies):/m);
 assert.match(toc, /^## OptionalDeps: Auctionator, TradeSkillMaster$/m);
 assert.match(toc, /^## SavedVariables: LastCostDB, LastCostSettings$/m);
 const files = readdirSync(addon, { recursive: true }).filter(path => path.endsWith(".lua"));
-assert.deepEqual(manifest.map(entry => entry.path).sort(), files.map(path => path.replaceAll(sep, "/")).sort());
+assert.deepEqual(manifest.map(entry => entry.path).sort(), files.map(normalize).sort());
 if (values.list) {
   assert.equal(selected.length, 0, "Choose either --list or test suites");
   console.log(modules.join("\n"));
@@ -74,10 +76,11 @@ async function run(suite, locale) {
   try {
     const chunk = async (name, code, module = false) => {
       lua.ctx.sourceText = code;
-      lua.ctx.chunkName = "@" + name;
+      lua.ctx.chunkName = "@" + normalize(name);
       await lua.doString(module
         ? "compileAddon(sourceText, chunkName)(addonName, addon)"
         : "assert(loadstring(sourceText, chunkName))(addonName, addon)");
+      compiled.add(normalize(module ? join(addon, name) : name));
     };
     const isolated = suite === "core-isolation";
     lua.ctx.addonName = addon;
@@ -307,5 +310,31 @@ for (const suite of selected.length ? selected : suites) {
   } catch (error) {
     console.error("FAIL", suite, "ruRU", error.message);
     process.exitCode = 1;
+  }
+}
+
+if (!selected.length) {
+  const uncompiled = [addon, "tests"].flatMap(directory =>
+    readdirSync(directory, { recursive: true })
+      .filter(file => file.endsWith(".lua"))
+      .map(file => normalize(join(directory, file)))
+  ).filter(path => !compiled.has(path));
+  if (uncompiled.length) {
+    const lua = await Lua.create();
+    try {
+      for (const path of uncompiled) {
+        try {
+          lua.ctx.sourceText = read(path);
+          lua.ctx.chunkName = "@" + path;
+          await lua.doString("assert(loadstring(sourceText, chunkName))");
+          compiled.add(path);
+        } catch (error) {
+          console.error("FAIL", path, error.message);
+          process.exitCode = 1;
+        }
+      }
+    } finally {
+      lua.global.close();
+    }
   }
 }
