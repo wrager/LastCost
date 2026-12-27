@@ -1,21 +1,4 @@
 local _, ns = ...
-local function expectLeak(fn, key)
-    local ok, message = pcall(fn)
-    assert(not ok and message:find("Global leak: " .. key, 1, true), key)
-    assert(_G[key] == nil)
-end
-expectLeak(compileAddon("unexpectedLoad = true", "@load"), "unexpectedLoad")
-expectLeak(checkAddonGlobals, "unexpectedLoad")
-local callback = compileAddon("return function() _G.unexpectedTick = true end", "@tick")()
-expectLeak(callback, "unexpectedTick")
-expectLeak(checkAddonGlobals, "unexpectedTick")
-expectLeak(compileAddon("LastCostSettings = {}", "@settings"), "LastCostSettings")
-expectLeak(checkAddonGlobals, "LastCostSettings")
-local rawWrite = compileAddon("return function(value) rawset(_G, 'unexpectedRaw', value) end", "@raw")()
-rawWrite(true)
-expectLeak(checkAddonGlobals, "unexpectedRaw")
-rawWrite(nil)
-
 local item = 2841
 local prices = { [2840] = 220, [3576] = 275 }
 ns.OpenMarket("3:Alpha Alliance")

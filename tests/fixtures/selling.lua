@@ -1,7 +1,6 @@
 local addonName, ns = ...
 local function money()
     local field = createRegion()
-    field.Label = createRegion()
     field.MoneyInput = { GoldBox = createRegion(), SilverBox = createRegion(), CopperBox = createRegion() }
     function field:GetAmount() return self.amount or 0 end
     function field:SetAmount(amount) self.amount = amount end

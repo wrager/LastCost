@@ -432,8 +432,6 @@ bars.GetItem = nil
 assert(update() == 3 and bars:value(profit) == eagleUnit)
 
 bars.data = { id = 8211 }
-function GetInboxItem() return "Wild Leather Vest", 8211, 1, 1 end
-function GetSendMailItem() return "Wild Leather Vest", 8211, 1, 1 end
 local function bearLink() return bear end
 GetInboxItemLink, GetSendMailItemLink = bearLink, bearLink
 for getter, args in pairs({

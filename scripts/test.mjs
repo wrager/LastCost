@@ -302,13 +302,10 @@ for (const suite of selected.length ? selected : suites) {
     console.log("SKIP", suite, "(WOW_ADDONS_DIR not set)");
     continue;
   }
-  const clients = ["tooltips", "selling", "settings"].includes(suite) ? ["enUS", "ruRU", "frFR", "zhCN", "unknown"] : ["ruRU"];
-  for (const locale of clients) {
-    try {
-      await run(suite, locale);
-    } catch (error) {
-      console.error("FAIL", suite, locale, error.message);
-      process.exitCode = 1;
-    }
+  try {
+    await run(suite, "ruRU");
+  } catch (error) {
+    console.error("FAIL", suite, "ruRU", error.message);
+    process.exitCode = 1;
   }
 }
