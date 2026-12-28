@@ -6,9 +6,9 @@ local required = {
     "pricePriority", "pricePriorityHint", "statusInactive",
 }
 local sources = {
-    craft = { "sourceCraft", "LastCost: Crafted" },
-    vendor = { "sourceVendor", "LastCost: Vendor" },
-    auction = { "sourceAuction", "LastCost: Auction" },
+    craft = { "sourceCraft", "LastCost: Crafted", "Crafted" },
+    vendor = { "sourceVendor", "LastCost: Vendor", "Vendor" },
+    auction = { "sourceAuction", "LastCost: Auction", "Auction" },
 }
 local now = 1800000000
 function time() return now end
@@ -39,15 +39,22 @@ for code in localeCodes:gmatch("%S+") do
         assert(unit:match("^248/%S"), code .. ": " .. unit)
     end
     local separator = chinese and string.char(239, 188, 154) or code == "frFR" and " :" or ":"
-    local seen = {}
+    local prefix = "LastCost" .. separator .. (chinese and "" or " ")
+    local seen, shortSeen = {}, {}
     for source, field in pairs(sources) do
         local label = text[field[1]]
+        local short = ns.SaleSourceLabel(source)
         assert(label:find("LastCost" .. separator, 1, true) == 1 and not seen[label], code)
         assert((label == field[2]) == english, code .. "." .. source)
         assert(ns.SourceLabel(source) == label, code)
-        seen[label] = true
+        assert(type(short) == "string" and short:find("%S") and not short:find("LastCost", 1, true), code)
+        assert(not shortSeen[short] and prefix .. short == label, code .. "." .. source)
+        if english then assert(short == field[3], code .. "." .. source) end
+        seen[label], shortSeen[short] = true, true
     end
     assert(ns.SourceLabel(nil) == text.sourceCraft and ns.SourceLabel("unknown") == text.sourceCraft, code)
+    local craftShort = ns.SaleSourceLabel("craft")
+    assert(ns.SaleSourceLabel(nil) == craftShort and ns.SaleSourceLabel("unknown") == craftShort, code)
     for _, addon in ipairs({ "Auctionator", "TradeSkillMaster" }) do
         assert(text.statusInactive:find(addon, 1, true), code .. ".statusInactive")
     end

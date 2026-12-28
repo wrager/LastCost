@@ -19,10 +19,14 @@ local function makeDisplay(anchor, title)
     costValue:SetTextColor(1, 1, 1)
     profitValue:SetTextColor(1, 1, 1)
     if not title then
-        costLabel:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, -2)
-        profitLabel:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, -17)
+        costLabel:SetJustifyH("LEFT")
+        profitLabel:SetJustifyH("LEFT")
         costValue:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", 0, -2)
         profitValue:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", 0, -17)
+        costLabel:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, -2)
+        profitLabel:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, -17)
+        costLabel:SetPoint("RIGHT", costValue, "LEFT", -8, 0)
+        profitLabel:SetPoint("RIGHT", profitValue, "LEFT", -8, 0)
     end
     displays[anchor] = { costLabel, costValue, profitLabel, profitValue }
     return displays[anchor]
@@ -46,8 +50,8 @@ end
 local function positionColumn(anchor, upper, lower, right, complete)
     upper:ClearAllPoints()
     lower:ClearAllPoints()
-    upper:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", right, 1)
-    lower:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", right, -11)
+    upper:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", right, 3)
+    lower:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", right, -10)
     local width = math.max(upper:GetStringWidth(), complete and lower:GetStringWidth() or 0)
     return right - math.ceil(width) - 8
 end
@@ -67,7 +71,7 @@ function ns.ShowSale(anchor, itemID, buyout, quantity, inTitle)
 
     local costLabel, costValue, profitLabel, profitValue = unpack(display)
     local cost = record.cost
-    costLabel:SetText(ns.SourceLabel(record.source))
+    costLabel:SetText(ns.SaleSourceLabel(record.source))
     costValue:SetText(ns.WithUnit(money(cost)))
     costLabel:Show()
     costValue:Show()

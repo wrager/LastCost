@@ -82,7 +82,7 @@ local function checkColumns()
             assert(value.point[1] == "TOPRIGHT" and value.point[2] == title and value.point[3] == "TOPRIGHT")
             assert(value.point[4] < right)
         end
-        assert(upper.point[4] == lower.point[4] and upper.point[5] > lower.point[5])
+        assert(upper.point[4] == lower.point[4] and upper.point[5] == 3 and lower.point[5] == -10)
         right = upper.point[4] - math.max(upper:GetStringWidth(), lower:GetStringWidth())
     end
     if title.Text.width and title.Text.width > 0 then
@@ -200,7 +200,7 @@ form:UpdateSalesPrice(314, 10)
 checkSaleRows(title, 248, 50, 1, "auction")
 ns.SaveRecord(2841, 248, "craft", 1800000000)
 ns.RefreshSelling()
-assert(costLabel.text == ns.Text.sourceCraft)
+assert(costLabel.text == ns.SaleSourceLabel("craft"))
 title.Text:SetText(string.rep("W", 110))
 form.Quantity:input(95)
 checkSaleRows(title, 248, 4778, 95)

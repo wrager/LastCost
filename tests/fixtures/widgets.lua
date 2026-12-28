@@ -15,7 +15,7 @@ function checkSaleRows(anchor, cost, profit, quantity, source)
     assert(costLabel.hidden == (not cost) and unit.hidden == (not cost))
     assert(profitLabel.hidden == (not profit) and result.hidden == (not profit))
     if cost then
-        assert(costLabel.text == ns.SourceLabel(source or "craft"), costLabel.text)
+        assert(costLabel.text == ns.SaleSourceLabel(source or "craft"), costLabel.text)
         assert(unit.text == ns.WithUnit(GetMoneyString(cost, true)), unit.text)
         assert(table.concat(unit.color, ",") == "1,1,1")
     end
@@ -31,9 +31,17 @@ function checkSaleRows(anchor, cost, profit, quantity, source)
 end
 
 function createRegion()
-    local frame = { labels = {}, textures = {}, scripts = {} }
-    function frame:ClearAllPoints() self.point = nil end
-    function frame:SetPoint(...) self.point = { ... } end
+    local frame = { labels = {}, textures = {}, scripts = {}, points = {} }
+    function frame:ClearAllPoints()
+        self.point = nil
+        self.points = {}
+    end
+    function frame:SetPoint(...)
+        local point = { ... }
+        self.point = self.point or point
+        table.insert(self.points, point)
+    end
+    function frame:SetJustifyH(value) self.justifyH = value end
     function frame:GetWidth() return self.width or 600 end
     function frame:SetWidth(value) self.width = value end
     function frame:SetWordWrap(value) self.wrapped = value end

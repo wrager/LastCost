@@ -101,6 +101,10 @@ function ns.SourceLabel(source)
     return ns.Text.sourceCraft
 end
 
+function ns.SaleSourceLabel(source)
+    return (ns.SourceLabel(source):gsub("^LastCost%s*:%s*", ""):gsub("^LastCost%s*\239\188\154%s*", ""))
+end
+
 function ns.WithUnit(moneyText, quantity)
     if quantity and quantity > 1 then return string.format("%s (x%d)", moneyText, quantity) end
     return string.format(ns.Text.unit, moneyText)

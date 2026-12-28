@@ -19,13 +19,24 @@ function CreateFrame(kind, name, parent)
     return anchor
 end
 
+local function checkBoundLabel(label, value, anchor)
+    assert(label.justifyH == "LEFT" and #label.points == 2 and #value.points == 1)
+    local left, right, target = label.points[1], label.points[2], value.points[1]
+    assert(left[1] == "TOPLEFT" and left[2] == anchor and left[3] == "TOPLEFT" and left[4] == 0)
+    assert(target[1] == "TOPRIGHT" and target[2] == anchor and target[3] == "TOPRIGHT" and target[4] == 0)
+    assert(left[5] == target[5])
+    assert(right[1] == "RIGHT" and right[2] == value and right[3] == "LEFT" and right[4] == -8 and right[5] == 0)
+end
+
 local function checkDisplay(form, ...)
-    if #form.anchor.labels > 0 then
-        local costLabel, amount, profitLabel, result = unpack(form.anchor.labels)
-        assert(costLabel.point[1] == "TOPLEFT" and amount.point[1] == "TOPRIGHT")
-        assert(profitLabel.point[5] < costLabel.point[5] and result.point[1] == "TOPRIGHT")
+    local anchor = form.anchor
+    if #anchor.labels > 0 then
+        local costLabel, costValue, profitLabel, profitValue = unpack(anchor.labels)
+        checkBoundLabel(costLabel, costValue, anchor)
+        checkBoundLabel(profitLabel, profitValue, anchor)
+        assert(profitLabel.points[1][5] < costLabel.points[1][5])
     end
-    checkSaleRows(form.anchor, ...)
+    checkSaleRows(anchor, ...)
 end
 function hooksecurefunc(form, method, callback)
     assert(method == "UpdateTotalPrice" and not form.update)
