@@ -1,12 +1,12 @@
 ## Interface: 16001
 ## Title: LastCost
 ## IconTexture: Interface\AddOns\LastCost\Icon
-## Notes: Shows what an item last cost to craft or buy and your profit when selling it at auction. Uses Auctionator or TradeSkillMaster for crafting costs and market prices.
-## Notes-ruRU: Показывает, сколько в последний раз стоило изготовить или купить предмет и сколько вы заработаете на аукционе. Цены на предметы и реагенты берёт из Auctionator или TradeSkillMaster.
+## Notes: Shows what an item last cost to craft or buy and estimated profit when selling it at auction. Uses Auctionator or TradeSkillMaster for crafting costs and market prices.
+## Notes-ruRU: Показывает стоимость последнего изготовления или покупки предмета и оценивает прибыль при продаже на аукционе. Цены предметов и реагентов берёт из Auctionator или TradeSkillMaster.
 ## Notes-deDE: Zeigt die letzten Herstellungs- oder Kaufkosten eines Gegenstands und den Gewinn beim Verkauf im Auktionshaus. Nutzt Auctionator oder TradeSkillMaster für Herstellungskosten und Marktpreise.
 ## Notes-esES: Muestra lo que costó fabricar o comprar un objeto por última vez y el beneficio al venderlo en subasta. Usa Auctionator o TradeSkillMaster para costes de fabricación y precios de mercado.
 ## Notes-esMX: Muestra lo que costó fabricar o comprar un objeto por última vez y la ganancia al venderlo en subasta. Usa Auctionator o TradeSkillMaster para costos de fabricación y precios de mercado.
-## Notes-frFR: Affiche le dernier coût de fabrication ou d'achat d'un objet et le bénéfice lors de la vente aux enchères. Utilise Auctionator ou TradeSkillMaster pour les coûts de fabrication et les prix du marché.
+## Notes-frFR: Affiche le dernier coût de fabrication ou d'achat d'un objet et le bénéfice à l'hôtel des ventes. Utilise Auctionator ou TradeSkillMaster pour les coûts de fabrication et les prix du marché.
 ## Notes-itIT: Mostra quanto è costato creare o acquistare un oggetto l'ultima volta e il profitto vendendolo all'asta. Usa Auctionator o TradeSkillMaster per i costi di creazione e i prezzi di mercato.
 ## Notes-ptBR: Mostra quanto custou fabricar ou comprar um item pela última vez e o lucro ao vendê-lo no leilão. Usa Auctionator ou TradeSkillMaster para custos de fabricação e preços de mercado.
 ## Notes-koKR: 아이템의 최근 제작 및 구매 비용과 경매장 판매 이익을 표시합니다. 제작 비용과 시장 가격은 Auctionator 또는 TradeSkillMaster에서 가져옵니다.

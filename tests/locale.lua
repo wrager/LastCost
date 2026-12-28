@@ -10,11 +10,11 @@ local sources = {
     vendor = { "sourceVendor", "LastCost: Vendor", "Vendor" },
     auction = { "sourceAuction", "LastCost: Auction", "Auction" },
 }
-local now = 1800000000
+local now, currentMonth = 1800000000, 12
 function time() return now end
 function date(format, timestamp)
     assert(format == "*t" and type(timestamp) == "number")
-    return { month = 12, day = 20, hour = 8, min = 5 }
+    return { month = currentMonth, day = 20, hour = 8, min = 5 }
 end
 
 local count = 0
@@ -35,7 +35,7 @@ for code in localeCodes:gmatch("%S+") do
     assert(ns.WithUnit("248", 1) == unit and unit:match("^248.+"), code)
     if english then assert(unit == "248 each", code) end
     local chinese = code == "zhCN" or code == "zhTW"
-    if code == "ruRU" or code == "koKR" or chinese then
+    if code == "koKR" or chinese then
         assert(unit:match("^248/%S"), code .. ": " .. unit)
     end
     local separator = chinese and string.char(239, 188, 154) or code == "frFR" and " :" or ":"
@@ -73,16 +73,26 @@ for code in localeCodes:gmatch("%S+") do
     end
     if english then assert(ns.AgeBadge(now - 172800) == "(2d)") end
     assert(ns.AgeBadge(nil) == nil, code)
-    local day
-    if text.monthDay then
-        day = string.format(text.monthDay, 12, 20)
-        assert(day:find("12.*20"), code)
-    else
+    if not text.monthDay then
         assert(#text.months == 12, code)
         for _, month in ipairs(text.months) do assert(month:find("%S"), code) end
-        day = "20" .. (text.daySuffix or " ") .. text.months[12]
     end
-    assert(ns.CraftDate(now) == day .. " 08:05", code)
+    for _, month in ipairs({ 5, 12 }) do
+        currentMonth = month
+        local day
+        if text.monthDay then
+            day = string.format(text.monthDay, month, 20)
+            assert(day:find(month .. ".*20"), code)
+        else
+            day = "20" .. (text.daySuffix or " ") .. text.months[month]
+        end
+        local formatted = ns.CraftDate(now)
+        assert(formatted == day .. " 08:05", code)
+        if month == 5 and code == "ruRU" then
+            assert(formatted == "20 \208\188\208\176\209\143 08:05", code)
+        end
+    end
+    assert(ns.CraftDate(nil) == nil, code)
 end
 assert(count == 14)
 
