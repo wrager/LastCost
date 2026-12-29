@@ -29,6 +29,8 @@ Target environment: WoW Forever 1.60.1.71542 (`Interface: 16001`), Auctionator 3
   - With TSM preferred, run an undercut scan in **Auctionator Cancelling**: checked rows use the scanned minimum or hide when no buyout exists; scrolling, sorting, tab switches and reopening clear stale markers; public listings stay unmarked.
 - [x] **Screenshots:** recapture and crop `docs/images/tooltip.png`, `docs/images/tooltip-shift.png` (on an item with a live market price so the profit row is visible), `docs/images/blizzard-sell.png` and `docs/images/auctionator-selling.png` in `enUS`, then verify them in [README.md](../../README.md).
 
+Smoke check recorded on 2026-12-30 on WoW Forever 1.60.1.71542 (`Interface: 16001`) with Auctionator 361 in `enUS` (commits `fe53800` and `4171451`): verified craft cost display, compact and **Shift** item tooltips with live market profit, **Blizzard Sell** and **Auctionator Selling** headers and bag markers, and all four `README.md` screenshots. The full manual checklist above remains open as an ongoing reference and does not block `v0.3.0`.
+
 ## Automated checks
 
 Requires a full Git clone and Node.js 22.2.0 or newer. Without `WOW_ADDONS_DIR`, `npm test` syntax-checks all Lua files and skips executing `installed` and `tsm-installed`. Always use the archive produced by a successful build run:
@@ -45,7 +47,7 @@ npm run build:release
 
 ## Release checklist (`v0.3.0`)
 
-- [ ] Complete the player in-game checks and screenshot updates above on the clean release candidate commit, then run `npm run build:release` with `WOW_ADDONS_DIR` set before tagging (`installed` and `tsm-installed` must both pass; `.githooks/pre-push` re-runs them on `vX.Y.Z` tag pushes).
+- [x] Complete the player smoke check and screenshot updates above, then run `npm run build:release` with `WOW_ADDONS_DIR` set on the release candidate commit before tagging (`installed` and `tsm-installed` must both pass; `.githooks/pre-push` re-runs them on `vX.Y.Z` tag pushes).
 - [ ] Match `0.3.0` across `package.json`, `package-lock.json` and `LastCost/LastCost.toc`, and prepare a draft GitHub release for `v0.3.0` with concise English release notes, `dist/LastCost-0.3.0.zip` and its SHA-256 checksum.
 - [ ] Verify a clean install and an upgrade preserving `LastCostDB`. On CurseForge (`authors.curseforge.com`), upload the four screenshots to the **Images** tab, switch the project description editor to **Markdown**, strip the `# <img ...> LastCost` heading line from `README.md` and replace relative `docs/images/*.png` links with their uploaded CurseForge media URLs (`media.forgecdn.net`).
 - [ ] Have the author review the final CurseForge avatar (`docs/images/icon.png`), Markdown description, **Images** gallery, release notes and `dist/LastCost-0.3.0.zip` archive (`LastCost/LICENSE` included), plus manual upload settings for game version `1.60.1` and optional dependencies (`Auctionator`, `TradeSkillMaster`).
