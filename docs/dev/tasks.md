@@ -1,10 +1,10 @@
 # Open tasks
 
-Completed milestones live in Git history. The full manual checklist in [CHECKS.md](CHECKS.md#in-game-checks-player-only) stays open as an ongoing in-game reference and does not block releasing `v0.3.0`.
+Completed milestones live in Git history. The full manual checklist in [CHECKS.md](CHECKS.md#in-game-checks-player-only) stays open as an ongoing in-game reference and does not block releasing `v0.1.0`.
 
-## Release `v0.3.0`
+## Release `v0.1.0`
 
-- [ ] Complete the [v0.3.0 release checklist in CHECKS.md](CHECKS.md#release-checklist-v030): confirm matching `0.3.0` metadata and `dist/LastCost-0.3.0.zip` SHA-256, verify clean install and upgrade, prepare concise English release notes, a draft GitHub release and the CurseForge Markdown description with uploaded CurseForge image URLs, and obtain author review plus separate explicit approval before uploading `dist/LastCost-0.3.0.zip` on CurseForge.
+- [ ] Complete the [v0.1.0 release checklist in CHECKS.md](CHECKS.md#release-checklist-v010): confirm matching `0.1.0` metadata and `dist/LastCost-0.1.0.zip` SHA-256, verify clean install and upgrade, prepare concise player-facing English release notes, a draft GitHub release and the CurseForge Markdown description with uploaded CurseForge image URLs, and obtain author review plus separate explicit approval before uploading `dist/LastCost-0.1.0.zip` on CurseForge.
 
 ## Optional full in-game verification
 
