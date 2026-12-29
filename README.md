@@ -19,8 +19,6 @@ Item tooltips show `LastCost: crafted`, `LastCost: vendor` or `LastCost: auction
 
 ![Blizzard Sell tab](docs/images/blizzard-sell.png)
 
-![Auctionator Selling tab](docs/images/auctionator-selling.png)
-
 **Blizzard Sell** and **Auctionator Selling** show the `LastCost:` source label with saved unit cost and colored total profit with return `%` for your entered buyout and quantity. Bag items in **Auctionator Selling** use current market prices regardless of edits in the buyout box, and checked auctions in **Auctionator Cancelling** update from undercut scans until the next scan or closing the auction house. Public listings stay unmarked.
 
 ## Cost and profit rules
