@@ -47,8 +47,8 @@ npm run build:release
 
 - [ ] Complete the player in-game checks and screenshot updates above on the clean release candidate commit, then run `npm run build:release` with `WOW_ADDONS_DIR` set before tagging (`installed` and `tsm-installed` must both pass; `.githooks/pre-push` re-runs them on `vX.Y.Z` tag pushes).
 - [ ] Match `0.3.0` across `package.json`, `package-lock.json` and `LastCost/LastCost.toc`, and prepare a draft GitHub release for `v0.3.0` with concise English release notes, `dist/LastCost-0.3.0.zip` and its SHA-256 checksum.
-- [ ] Verify a clean install and an upgrade preserving `LastCostDB`, replace relative `docs/images/*.png` links with full image URLs (or uploaded CurseForge media) in the CurseForge description, verify game version `1.60.1` and optional dependencies (`Auctionator`, `TradeSkillMaster`), and ensure upload retries check existing release files first so retries neither overwrite files nor create duplicate uploads.
-- [ ] Have the author review the final CurseForge avatar (`docs/images/icon.png`), description (without the README heading `<img>`), screenshots, release notes and archive (including `LICENSE` preservation if testing CurseForge webhook auto-packaging via `.pkgmeta`).
-- [ ] Obtain separate explicit approval before publishing on CurseForge.
+- [ ] Verify a clean install and an upgrade preserving `LastCostDB`. On CurseForge (`authors.curseforge.com`), upload the three screenshots to the **Images** tab, switch the project description editor to **Markdown**, strip the `# <img ...> LastCost` heading line from `README.md` and replace relative `docs/images/*.png` links with their uploaded CurseForge media URLs (`media.forgecdn.net`).
+- [ ] Have the author review the final CurseForge avatar (`docs/images/icon.png`), Markdown description, **Images** gallery, release notes and `dist/LastCost-0.3.0.zip` archive (`LastCost/LICENSE` included), plus manual upload settings for game version `1.60.1` and optional dependencies (`Auctionator`, `TradeSkillMaster`).
+- [ ] Obtain separate explicit approval before uploading and submitting `dist/LastCost-0.3.0.zip` on CurseForge.
 
 🤖 Generated with Gemini 4 Carbon (High)
