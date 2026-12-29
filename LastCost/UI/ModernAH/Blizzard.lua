@@ -18,9 +18,9 @@ local function watchSale(form)
     if not anchors[form] then
         if InCombatLockdown() then return end
         local anchor = CreateFrame("Frame", nil, form)
-        anchor:SetSize(320, 32)
+        anchor:SetSize(320, 34)
         -- The space below Post shrinks when both quantity and bid are shown.
-        anchor:SetPoint("TOPLEFT", form, "TOPLEFT", 246, 39)
+        anchor:SetPoint("TOPLEFT", form, "TOPLEFT", 200, 38)
         anchors[form] = anchor
         form:HookScript("OnShow", showSale)
         form:HookScript("OnHide", showSale)

@@ -91,7 +91,6 @@ async function run(suite, locale) {
       addon = {}
       function GetLocale() return clientLocale end
       function time() return 1800000000 end
-      function date() return { month = 12, day = 20, hour = 8, min = 5 } end
       function GetTime() return 100 end
       function GetUnitName() return "Player-Alpha" end
       function UnitName() return "Player", "Alpha" end
@@ -122,7 +121,6 @@ async function run(suite, locale) {
         if class == "MAGE" then return 0.25, 0.78, 0.92 end
         if class == "WARRIOR" then return 0.78, 0.61, 0.43 end
       end
-      GameFontNormalSmall = {}
       NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4
       C_Container = {
         GetContainerNumSlots = function() return 0 end,

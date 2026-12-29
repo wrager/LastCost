@@ -15,13 +15,13 @@ Under **Options > AddOns > LastCost**, **Preferred price source** chooses whethe
 
 ![Compact item tooltip](docs/images/tooltip.png) ![Expanded item tooltip with Shift held](docs/images/tooltip-shift.png)
 
-Item tooltips show how the item was last obtained, the character's class-colored first name, age in days and unit cost. Hold **Shift** to see the full character name, local date and time, total cost across matching copies in your bags and estimated market profit with unit return `%`. Bag totals exclude equipped items, bank storage and mail. Gear variants share the base item's saved cost while using variant-specific market prices and bag counts.
+Item tooltips show `LastCost: crafted`, `LastCost: vendor` or `LastCost: auction` with the character's class-colored first name and age in days on the left and unit cost on the right. Hold **Shift** to see grouped cost and colored market profit (`%`) rows for one unit, the hovered stack (`Stack xN`) and all matching copies in your bags (`In bags xN`), collapsing a single stack in your bags into `In bags xN`. Bag totals exclude equipped items, bank storage and mail. Gear variants share the base item's saved cost while using variant-specific market prices and bag counts.
 
 ![Blizzard Sell tab](docs/images/blizzard-sell.png)
 
 ![Auctionator Selling tab](docs/images/auctionator-selling.png)
 
-**Blizzard Sell** and **Auctionator Selling** show saved unit cost and total profit with return `%` for your entered buyout and quantity. Bag items in **Auctionator Selling** use current market prices regardless of edits in the buyout box, and checked auctions in **Auctionator Cancelling** update from undercut scans until the next scan or closing the auction house. Public listings stay unmarked.
+**Blizzard Sell** and **Auctionator Selling** show the `LastCost:` source label with saved unit cost and colored total profit with return `%` for your entered buyout and quantity. Bag items in **Auctionator Selling** use current market prices regardless of edits in the buyout box, and checked auctions in **Auctionator Cancelling** update from undercut scans until the next scan or closing the auction house. Public listings stay unmarked.
 
 ## Cost and profit rules
 

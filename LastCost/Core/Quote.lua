@@ -1,5 +1,6 @@
 local _, ns = ...
 local AH_FEE_DIVISOR = 20
+local PROFIT_HEX = { ["+"] = "3ce16f", ["-"] = "ff5c54", ["="] = "c2c2c2" }
 
 function ns.MarkColor(mark)
     if mark == "+" then return 0.25, 1, 0.32 end
@@ -7,15 +8,15 @@ function ns.MarkColor(mark)
     return 0.76, 0.76, 0.76
 end
 
-function ns.InlineMarker(mark)
-    if mark == "+" then return "|TInterface\\Buttons\\UI-SortArrow:9:10:0:0:16:16:0:9:16:0:64:255:82|t" end
-    if mark == "-" then return "|TInterface\\Buttons\\UI-SortArrow:9:10:0:0:16:16:0:9:0:16:255:59:46|t" end
-    return "|cffc2c2c2=|r"
-end
-
 function ns.FormatProfit(amount, moneyText)
     local sign = amount > 0 and "+" or amount < 0 and "-" or ""
     return sign .. moneyText(math.abs(amount))
+end
+
+function ns.FormatProfitText(amount, materials, mark, moneyText)
+    local color = PROFIT_HEX[mark] or PROFIT_HEX["="]
+    return string.format("|cff%s%s (%s)|r", color, ns.FormatProfit(amount, moneyText),
+        ns.FormatPercent(amount, materials))
 end
 
 function ns.SaleResult(price, cost, quantity)

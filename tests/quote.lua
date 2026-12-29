@@ -57,9 +57,9 @@ local function copper(amount) return amount .. "c" end
 assert(ns.FormatProfit(50, copper) == "+50c")
 assert(ns.FormatProfit(-20, copper) == "-20c")
 assert(ns.FormatProfit(0, copper) == "0c")
-assert(ns.InlineMarker("+") == "|TInterface\\Buttons\\UI-SortArrow:9:10:0:0:16:16:0:9:16:0:64:255:82|t")
-assert(ns.InlineMarker("-") == "|TInterface\\Buttons\\UI-SortArrow:9:10:0:0:16:16:0:9:0:16:255:59:46|t")
-assert(ns.InlineMarker("=") == "|cffc2c2c2=|r")
+assert(ns.FormatProfitText(50, 248, "+", copper) == "|cff3ce16f+50c (" .. ns.FormatPercent(50, 248) .. ")|r")
+assert(ns.FormatProfitText(-20, 248, "-", copper) == "|cffff5c54-20c (" .. ns.FormatPercent(-20, 248) .. ")|r")
+assert(ns.FormatProfitText(0, 248, "=", copper) == "|cffc2c2c20c (0%)|r")
 
 local largeProfit, largeMark = ns.SaleResult(99999999940, 94999999943, 4999)
 assert(largeProfit == 0 and largeMark == "=", "Large sale at break-even returned " .. largeProfit)

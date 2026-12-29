@@ -2,6 +2,7 @@ local _, ns = ...
 local displays = {}
 -- Auctionator anchors Refresh 110 pixels past TitleArea. Leave 8 pixels before the 32-pixel button.
 local titleRight = 110 - 32 - 8
+local COUPLED_GAP = 10
 local markers = setmetatable({}, { __mode = "k" })
 
 local function money(value)
@@ -9,8 +10,9 @@ local function money(value)
 end
 
 local function makeDisplay(anchor, title)
+    local font = title and "GameFontNormalSmall" or "GameFontNormal"
     local function label()
-        local text = anchor:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        local text = anchor:CreateFontString(nil, "OVERLAY", font)
         text:SetWordWrap(false)
         return text
     end
@@ -21,12 +23,8 @@ local function makeDisplay(anchor, title)
     if not title then
         costLabel:SetJustifyH("LEFT")
         profitLabel:SetJustifyH("LEFT")
-        costValue:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", 0, -2)
-        profitValue:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", 0, -17)
-        costLabel:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, -2)
+        costLabel:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, -1)
         profitLabel:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, -17)
-        costLabel:SetPoint("RIGHT", costValue, "LEFT", -8, 0)
-        profitLabel:SetPoint("RIGHT", profitValue, "LEFT", -8, 0)
     end
     displays[anchor] = { costLabel, costValue, profitLabel, profitValue }
     return displays[anchor]
@@ -47,13 +45,25 @@ local function fitName(anchor, display, left)
     end
 end
 
+local function columnWidth(upper, lower, complete)
+    return math.ceil(math.max(upper:GetStringWidth(), complete and lower:GetStringWidth() or 0))
+end
+
 local function positionColumn(anchor, upper, lower, right, complete)
     upper:ClearAllPoints()
     lower:ClearAllPoints()
-    upper:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", right, 3)
-    lower:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", right, -10)
-    local width = math.max(upper:GetStringWidth(), complete and lower:GetStringWidth() or 0)
-    return right - math.ceil(width) - 8
+    upper:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", right, 5)
+    lower:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", right, -9)
+    return right - columnWidth(upper, lower, complete) - 8
+end
+
+local function coupleColumns(anchor, costLabel, costValue, profitLabel, profitValue, complete)
+    local right = columnWidth(costLabel, profitLabel, complete)
+        + COUPLED_GAP + columnWidth(costValue, profitValue, complete)
+    costValue:ClearAllPoints()
+    profitValue:ClearAllPoints()
+    costValue:SetPoint("TOPRIGHT", anchor, "TOPLEFT", right, -1)
+    profitValue:SetPoint("TOPRIGHT", anchor, "TOPLEFT", right, -17)
 end
 
 function ns.ShowSale(anchor, itemID, buyout, quantity, inTitle)
@@ -71,8 +81,8 @@ function ns.ShowSale(anchor, itemID, buyout, quantity, inTitle)
 
     local costLabel, costValue, profitLabel, profitValue = unpack(display)
     local cost = record.cost
-    costLabel:SetText(ns.SaleSourceLabel(record.source))
-    costValue:SetText(ns.WithUnit(money(cost)))
+    costLabel:SetText(ns.SourceLabel(record.source))
+    costValue:SetText(money(cost))
     costLabel:Show()
     costValue:Show()
 
@@ -83,15 +93,15 @@ function ns.ShowSale(anchor, itemID, buyout, quantity, inTitle)
     profitValue:SetShown(complete)
     if complete then
         local amount, mark = ns.SaleResult(buyout, cost, quantity)
-        local percent = ns.FormatPercent(amount, cost * quantity)
-        local result = ns.WithUnit(ns.FormatProfit(amount, money), quantity)
-        profitValue:SetText(percent .. ", " .. result .. " " .. ns.InlineMarker(mark))
+        profitValue:SetText(ns.FormatProfitText(amount, cost * quantity, mark, money))
     end
 
     if inTitle then
         local right = positionColumn(anchor, costValue, profitValue, titleRight, complete)
         local left = positionColumn(anchor, costLabel, profitLabel, right, complete)
         fitName(anchor, display, left)
+    else
+        coupleColumns(anchor, costLabel, costValue, profitLabel, profitValue, complete)
     end
 end
 

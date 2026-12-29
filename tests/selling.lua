@@ -70,7 +70,7 @@ for _, label in ipairs(title.labels) do
     assert(label.font == "GameFontNormalSmall" and label.wrapped == false)
 end
 function profit:GetStringWidth()
-    local text = (self.text or ""):gsub("|T.-|t", "  "):gsub("|cff%x%x%x%x%x%x(.-)|r", "%1")
+    local text = (self.text or ""):gsub("|cff%x%x%x%x%x%x(.-)|r", "%1")
     return #text * 5
 end
 local function checkColumns()
@@ -82,7 +82,7 @@ local function checkColumns()
             assert(value.point[1] == "TOPRIGHT" and value.point[2] == title and value.point[3] == "TOPRIGHT")
             assert(value.point[4] < right)
         end
-        assert(upper.point[4] == lower.point[4] and upper.point[5] == 3 and lower.point[5] == -10)
+        assert(upper.point[4] == lower.point[4] and upper.point[5] == 5 and lower.point[5] == -9)
         right = upper.point[4] - math.max(upper:GetStringWidth(), lower:GetStringWidth())
     end
     if title.Text.width and title.Text.width > 0 then
@@ -105,7 +105,7 @@ checkSaleRows(title, 1450, -428, 1, "vendor")
 form.Price:input("SilverBox", 2076)
 checkSaleRows(title, 1450, 522, 1, "vendor")
 Auctionator.Database:SetPrice(copper.itemLink, 1200)
-assert(redDown() and profit.text:sub(1, 1) == "+", "The indicator missed a delayed price update from Auctionator")
+assert(redDown() and profit.text:find("^|cff3ce16f%+"), "The indicator missed a delayed price update from Auctionator")
 first:SetItemInfo(sword)
 view:UpdateGroupHeights()
 form.itemInfo = sword
@@ -115,7 +115,7 @@ form.Price:input("GoldBox", 1000000)
 checkSaleRows(title, 1000000, -50000)
 assert(greenUp() and prices[sword.itemLink] == 1100000)
 form.Price:input("SilverBox", 1052700)
-assert(profit.text:sub(1, 1) == "+")
+assert(profit.text:find("^|cff3ce16f%+"))
 form.Price:input("CopperBox", 1052631)
 checkSaleRows(title, 1000000, -1)
 form.Price:input("GoldBox", 0)
@@ -200,7 +200,7 @@ form:UpdateSalesPrice(314, 10)
 checkSaleRows(title, 248, 50, 1, "auction")
 ns.SaveRecord(2841, 248, "craft", 1800000000)
 ns.RefreshSelling()
-assert(costLabel.text == ns.SaleSourceLabel("craft"))
+assert(costLabel.text == ns.SourceLabel("craft"))
 title.Text:SetText(string.rep("W", 110))
 form.Quantity:input(95)
 checkSaleRows(title, 248, 4778, 95)
@@ -229,7 +229,7 @@ form:UnlockItem()
 checkSaleRows(title)
 form.itemInfo = sword
 form:UpdateSalesPrice(1000000)
-assert(cost.text == ns.WithUnit("<1000000>") and not profit.hidden)
+assert(cost.text == "<1000000>" and not profit.hidden)
 ns.batches[sword.itemID] = nil
 ns.RefreshSelling()
 checkSaleRows(title)

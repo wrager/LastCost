@@ -15,16 +15,16 @@ function checkSaleRows(anchor, cost, profit, quantity, source)
     assert(costLabel.hidden == (not cost) and unit.hidden == (not cost))
     assert(profitLabel.hidden == (not profit) and result.hidden == (not profit))
     if cost then
-        assert(costLabel.text == ns.SaleSourceLabel(source or "craft"), costLabel.text)
-        assert(unit.text == ns.WithUnit(GetMoneyString(cost, true)), unit.text)
+        assert(costLabel.text == ns.SourceLabel(source or "craft"), costLabel.text)
+        assert(unit.text == GetMoneyString(cost, true), unit.text)
         assert(table.concat(unit.color, ",") == "1,1,1")
     end
     if profit then
         quantity = quantity or 1
         local mark = profit > 0 and "+" or profit < 0 and "-" or "="
-        local amount = (profit == 0 and "" or mark) .. GetMoneyString(math.abs(profit), true)
-        local expected = ns.FormatPercent(profit, cost * quantity) .. ", " .. ns.WithUnit(amount, quantity)
-            .. " " .. ns.InlineMarker(mark)
+        local expected = ns.FormatProfitText(profit, cost * quantity, mark, function(v)
+            return GetMoneyString(v, true)
+        end)
         assert(profitLabel.text == ns.Text.profit and table.concat(result.color, ",") == "1,1,1")
         assert(result.text == expected, "Expected " .. expected .. ", got " .. result.text)
     end

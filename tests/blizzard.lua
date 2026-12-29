@@ -14,28 +14,37 @@ function CreateFrame(kind, name, parent)
     assert(kind == "Frame" and not name and not parent.anchor)
     local anchor = createRegion()
     parent.anchor = anchor
-    function anchor:SetSize(width, height) assert(width == 320 and height == 32) end
-    function anchor:SetPoint(_, owner) assert(owner == parent) end
+    function anchor:SetSize(width, height) assert(width == 320 and height == 34) end
+    function anchor:SetPoint(point, owner, relPoint, x, y)
+        assert(point == "TOPLEFT" and owner == parent and relPoint == "TOPLEFT" and x == 200 and y == 38)
+    end
     return anchor
 end
 
-local function checkBoundLabel(label, value, anchor)
-    assert(label.justifyH == "LEFT" and #label.points == 2 and #value.points == 1)
-    local left, right, target = label.points[1], label.points[2], value.points[1]
-    assert(left[1] == "TOPLEFT" and left[2] == anchor and left[3] == "TOPLEFT" and left[4] == 0)
-    assert(target[1] == "TOPRIGHT" and target[2] == anchor and target[3] == "TOPRIGHT" and target[4] == 0)
-    assert(left[5] == target[5])
-    assert(right[1] == "RIGHT" and right[2] == value and right[3] == "LEFT" and right[4] == -8 and right[5] == 0)
+local function checkCoupled(anchor)
+    if #anchor.labels == 0 then return end
+    local costLabel, costValue, profitLabel, profitValue = unpack(anchor.labels)
+    for _, label in ipairs(anchor.labels) do
+        assert(label.font == "GameFontNormal" and label.wrapped == false)
+    end
+    assert(costLabel.justifyH == "LEFT" and profitLabel.justifyH == "LEFT")
+    local top, bottom = costLabel.points[1], profitLabel.points[1]
+    assert(top[1] == "TOPLEFT" and top[2] == anchor and top[3] == "TOPLEFT" and top[4] == 0 and top[5] == -1)
+    assert(bottom[1] == "TOPLEFT" and bottom[2] == anchor and bottom[3] == "TOPLEFT" and bottom[4] == 0 and bottom[5] == -17)
+    if not costLabel.hidden then
+        local complete = not profitLabel.hidden
+        local labelsWidth = math.ceil(math.max(costLabel:GetStringWidth(), complete and profitLabel:GetStringWidth() or 0))
+        local valuesWidth = math.ceil(math.max(costValue:GetStringWidth(), complete and profitValue:GetStringWidth() or 0))
+        local right = labelsWidth + 10 + valuesWidth
+        local upper, lower = costValue.points[1], profitValue.points[1]
+        assert(upper[1] == "TOPRIGHT" and upper[2] == anchor and upper[3] == "TOPLEFT" and upper[4] == right and upper[5] == -1)
+        assert(lower[1] == "TOPRIGHT" and lower[2] == anchor and lower[3] == "TOPLEFT" and lower[4] == right and lower[5] == -17)
+    end
 end
 
 local function checkDisplay(form, ...)
     local anchor = form.anchor
-    if #anchor.labels > 0 then
-        local costLabel, costValue, profitLabel, profitValue = unpack(anchor.labels)
-        checkBoundLabel(costLabel, costValue, anchor)
-        checkBoundLabel(profitLabel, profitValue, anchor)
-        assert(profitLabel.points[1][5] < costLabel.points[1][5])
-    end
+    checkCoupled(anchor)
     checkSaleRows(anchor, ...)
 end
 function hooksecurefunc(form, method, callback)
