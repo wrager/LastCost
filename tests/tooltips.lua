@@ -136,7 +136,6 @@ end
 
 ns.InitSettings()
 local profitLabel = ns.Text.profit
-local dot = " |cff777777\194\183|r "
 local mageTest = "|cff40c7ebTest|r"
 local whiteTest = "|cffffffffTest|r"
 local function badge(days)
@@ -144,7 +143,7 @@ local function badge(days)
 end
 local function header(source, meta)
     local base = ns.SourceLabel(source)
-    return meta and (base .. dot .. meta) or base
+    return meta and (base .. " " .. meta) or base
 end
 local function amount(value)
     return "<" .. value .. ">"

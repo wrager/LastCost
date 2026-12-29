@@ -165,16 +165,14 @@ local function classHex(class)
 end
 
 local function sourceHeader(record)
-    local label = ns.SourceLabel(record.source)
-    local parts = {}
+    local parts = { ns.SourceLabel(record.source) }
     local short = ns.ShortName(record.player)
     if short then
         parts[#parts + 1] = string.format("|cff%s%s|r", classHex(record.class) or "ffffff", short)
     end
     local age = ns.AgeBadge(record.date)
     if age then parts[#parts + 1] = "|cff9e9e9e" .. age .. "|r" end
-    if #parts == 0 then return label end
-    return label .. " |cff777777\194\183|r " .. table.concat(parts, " ")
+    return table.concat(parts, " ")
 end
 
 local function showRecord(tip, block, allowExpand)
