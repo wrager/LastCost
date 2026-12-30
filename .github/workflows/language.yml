@@ -30,6 +30,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           node scripts/check-language.mjs branch "$BRANCH"
           node scripts/check-language.mjs history "$GITHUB_SHA"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then node scripts/check-version.mjs --tag "$GITHUB_REF"; fi
       - run: npm test
       - run: npm run build
       - run: unzip -t dist/*.zip

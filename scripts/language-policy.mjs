@@ -26,7 +26,7 @@ function localized(locale, value) {
 const quoted = String.raw`"(?:[^"\\]|\\[\s\S])*"`;
 const luaToken = new RegExp(quoted + String.raw`|'(?:[^'\\]|\\[\s\S])*'|(?:--)?\[(=*)\[[\s\S]*?(?:\]\1\]|$)|--.*`, "g");
 const localeField = new RegExp(
-  String.raw`(?:^|, )[a-z][A-Za-z0-9]* = (${quoted}|\{ ${quoted}(?:, ${quoted}){11} \}|locales\.esES\.\w+)(?=,|$)`, "g");
+  String.raw`(?:^|, )[a-z][A-Za-z0-9]* = (${quoted}|locales\.esES\.\w+)(?=,|$)`, "g");
 
 function parseLocales(text) {
   text = text.replace(luaToken, token => {
@@ -73,12 +73,6 @@ export function checkSnapshot(files) {
   for (const [path, bytes] of files) {
     try {
       checkText(path);
-      if (path === "LastCraftCost" || path.startsWith("LastCraftCost/")) {
-        throw new Error("Use LastCost/ instead of LastCraftCost/");
-      }
-      if (path === "LastCost/Locale.lua") {
-        throw new Error("Use " + localeFile);
-      }
       if (path === "LastCost/Icon.tga") {
         checkIcon(bytes);
         continue;

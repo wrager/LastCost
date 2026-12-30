@@ -45,12 +45,24 @@ function resolveTree(ref) {
 }
 
 function checkVersion() {
-  const metadata = process.argv[2] === "--metadata";
-  if (process.argv.length !== (staged || metadata ? 3 : 2)) {
-    throw new Error("Usage: check-version.mjs [--staged | --metadata]");
+  const mode = process.argv[2];
+  const metadata = mode === "--metadata";
+  const tagArg = mode === "--tag" ? process.argv[3] : undefined;
+  if (mode === "--tag" ? process.argv.length !== 4 : process.argv.length !== (staged || metadata ? 3 : 2)) {
+    throw new Error("Usage: check-version.mjs [--staged | --metadata | --tag <ref>]");
   }
   const version = readVersion();
   if (metadata) return;
+  if (tagArg !== undefined) {
+    const tagName = tagArg.replace(/^refs\/tags\//, "");
+    if (!tagName.startsWith("v") || !validVersion.test(tagName.slice(1))) {
+      throw new Error("Invalid release tag " + tagArg + ". Expected vX.Y.Z.");
+    }
+    if (tagName.slice(1) !== version) {
+      throw new Error("Tag " + tagName + " does not match version " + version +
+        " in package.json and " + toc + ".");
+    }
+  }
   const releases = releaseTags("--merged", "HEAD").map(tag => tag.slice(1)).sort(compareVersions);
   const latest = releases.at(-1);
   if (latest && compareVersions(version, latest) < 0) {
