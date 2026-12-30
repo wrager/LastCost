@@ -6,19 +6,20 @@ local windows = setmetatable({}, { __mode = "k" })
 
 local function displayedItem(tip, data)
     local id
-    data = ns.Readable(data)
-    if type(data) == "table" then
-        if not ns.ReadableTable(data) then return end
+    data = ns.ReadableTable(data)
+    if data then
         local kind = ns.Readable(data.type)
         if kind and kind ~= Enum.TooltipDataType.Item then return end
-        local linked = ns.LinkItemID(data.hyperlink)
-        id = ns.ItemID(data.id) or linked
-        if linked and linked == id then return id, data.hyperlink end
+        local hyperlink = ns.Readable(data.hyperlink)
+        local linked = ns.LinkItemID(hyperlink)
+        id = ns.ItemID(ns.Readable(data.id)) or linked
+        if linked and linked == id then return id, hyperlink end
     end
     if tip.GetItem then
         local _, link, tipID = tip:GetItem()
+        link = ns.Readable(link)
         local linked = ns.LinkItemID(link)
-        id = id or ns.ItemID(tipID) or linked
+        id = id or ns.ItemID(ns.Readable(tipID)) or linked
         if linked and linked == id then return id, link end
     end
     return id
@@ -26,8 +27,8 @@ end
 
 local function bagStack(bag, slot, itemID)
     local info = ns.ReadableTable(C_Container.GetContainerItemInfo(bag, slot))
-    if info and ns.ItemID(info.itemID) == itemID then
-        return ns.ItemID(info.stackCount), ns.Readable(info.hyperlink)
+    if info and ns.ItemID(ns.Readable(info.itemID)) == itemID then
+        return ns.ItemID(ns.Readable(info.stackCount)), ns.Readable(info.hyperlink)
     end
 end
 
@@ -64,7 +65,7 @@ end
 local function mailStack(link, getSlot, itemID, ...)
     if not getSlot then return link end
     local _, slotItemID, _, count = getSlot(...)
-    if link or ns.ItemID(slotItemID) == itemID then return link, ns.ItemID(count) end
+    if link or ns.ItemID(ns.Readable(slotItemID)) == itemID then return link, ns.ItemID(ns.Readable(count)) end
 end
 
 local function hoveredTarget(tip, itemID)
@@ -84,11 +85,11 @@ local function hoveredTarget(tip, itemID)
         if not ns.IsReadable(args[2]) then return end
         local index = second == nil and 1 or ns.ItemID(second)
         if index then
-            return mailStack(ns.MatchingLink(itemID, GetInboxItemLink(first, index)),
+            return mailStack(ns.MatchingLink(itemID, ns.Readable(GetInboxItemLink(first, index))),
                 GetInboxItem, itemID, first, index)
         end
     elseif getter == "GetSendMailItem" and ns.ItemID(first) then
-        return mailStack(ns.MatchingLink(itemID, GetSendMailItemLink(first)),
+        return mailStack(ns.MatchingLink(itemID, ns.Readable(GetSendMailItemLink(first))),
             GetSendMailItem, itemID, first)
     elseif getter == "GetInventoryItem" and first == "player" and ns.ItemID(second) then
         if BankButtonIDToInvSlotID then
@@ -101,7 +102,7 @@ local function hoveredTarget(tip, itemID)
             end
         end
         if GetInventoryItemLink then
-            return ns.MatchingLink(itemID, GetInventoryItemLink("player", second))
+            return ns.MatchingLink(itemID, ns.Readable(GetInventoryItemLink("player", second)))
         end
     end
 end
@@ -282,7 +283,7 @@ local function primaryIdentity(tip)
     if kind == nil then kind = Enum.TooltipDataType.Item end
     local id
     if kind == Enum.TooltipDataType.Item then
-        id = ns.ItemID(primary.id) or ns.LinkItemID(primary.hyperlink)
+        id = ns.ItemID(ns.Readable(primary.id)) or ns.LinkItemID(ns.Readable(primary.hyperlink))
     else
         id = ns.Readable(primary.id)
     end

@@ -69,16 +69,16 @@ assert(ns.ReagentPrice(reagent) == 11000)
 
 ns.OpenMarket("Test")
 ns.SaveRecord(item, 15000, "craft", 123)
-local quote
+local quoteProfit, quotePrice
 Auctionator.API.v1.RegisterForDBUpdate(addonName, function()
-    quote = ns.GetQuote(item)
+    _, quoteProfit, quotePrice = ns.GetQuote(item)
 end)
 db:SetPrice(tostring(item), 14000)
 listener:ReceiveEvent("prices")
-assert(quote.price == 14000 and quote.profit == -1700)
+assert(quotePrice == 14000 and quoteProfit == -1700)
 db:SetPrice(tostring(item), 16000)
 listener:ReceiveEvent("complete")
-assert(quote.price == 16000 and quote.profit == 200)
+assert(quotePrice == 16000 and quoteProfit == 200)
 
 local bear = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
 local eagle = "item:8211::::::::14:1485::1:1:12718:1:28:5239:::::"
@@ -149,17 +149,17 @@ local function login()
 end
 login()
 ns.SaveRecord(8211, 1000)
-assert(ns.GetQuote(8211, bear).profit == -145)
+assert(select(2, ns.GetQuote(8211, bear)) == -145)
 loaded = true
-assert(ns.GetQuote(8211, bear).profit == -145, "The vest loaded before Auctionator's suffixes")
+assert(select(2, ns.GetQuote(8211, bear)) == -145, "The vest loaded before Auctionator's suffixes")
 onItem(tip, tip.data)
 assert(tip:GetRightLine(2).text == ns.FormatProfitText(-145, 1000, "-", function(v) return GetMoneyString(v, true) end))
 sample.loaded = true
 assert(fireAddonEvent("ITEM_DATA_LOAD_RESULT", 10259, true))
 for _, callback in ipairs(sample.callbacks) do callback() end
 tickTimers()
-assert(ns.GetQuote(8211, bear).profit == 140)
-assert(ns.GetQuote(8211, eagle).profit == -145)
+assert(select(2, ns.GetQuote(8211, bear)) == 140)
+assert(select(2, ns.GetQuote(8211, eagle)) == -145)
 local expected = ns.FormatProfitText(140, 1000, "+", function(v) return GetMoneyString(v, true) end)
 assert(tip:GetRightLine(2).text == expected, "Stale profit after suffixes loaded: " .. tip:GetRightLine(2).text)
 assert(tip:NumLines() == 2 and tip:GetRightLine(1).text == "<1000>", "Shift counted a vest with a different suffix")

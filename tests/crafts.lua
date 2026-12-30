@@ -228,11 +228,12 @@ begin(otherRecipe, 1)
 success("second-in-series")
 assert(cost() == 40, "The second craft in a series must keep optional reagents despite mid-cast clicks")
 
-local secret = {}
+local secret = recipe
 function issecretvalue(value) return value == secret end
 saved = batch()
-e.UNIT_SPELLCAST_SUCCEEDED("player", secret, secret)
+e.UNIT_SPELLCAST_SUCCEEDED("player", "secret-cast", secret)
 assert(batch() == saved)
+secret = nil
 begin(nil, "bad", "bad")
 begin(recipe, "bad", "bad")
 success("invalid-arguments")

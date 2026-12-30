@@ -12,8 +12,8 @@ local function bagCount(itemID)
             if not ns.IsReadable(id) then return end
             if id == itemID then
                 local info = ns.ReadableTable(C_Container.GetContainerItemInfo(bag, slot))
-                if not info or ns.ItemID(info.itemID) ~= itemID then return end
-                local count = ns.ItemID(info.stackCount)
+                if not info or ns.ItemID(ns.Readable(info.itemID)) ~= itemID then return end
+                local count = ns.ItemID(ns.Readable(info.stackCount))
                 if not count then return end
                 total = total + count
             end

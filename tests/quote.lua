@@ -17,40 +17,44 @@ for _, row in ipairs({
     { 14000, "-", -1700 }, { 15789, "-", -1 }, { 15790, "=", 0 }, { 15791, "+", 1 },
 }) do
     price = row[1]
-    local q = quote()
-    assert(q.mark == row[2] and q.profit == row[3], price)
-    assert(q.price == price)
+    local mark, profit, quotedPrice = quote()
+    assert(mark == row[2] and profit == row[3], price)
+    assert(quotedPrice == price)
 end
 ns.SaveRecord(id, 19)
 price = 21
-assert(quote().profit == 0 and quote().mark == "=")
+local zeroMark, zeroProfit = quote()
+assert(zeroProfit == 0 and zeroMark == "=")
 ns.SaveRecord(id, 20)
-assert(quote().profit == -1 and quote().mark == "-")
+local lossMark, lossProfit = quote()
+assert(lossProfit == -1 and lossMark == "-")
 
-local secret = {}
+local secret, inaccessible = 2841, 2842
 issecretvalue = function(value) return value == secret end
+canaccessvalue = function(value) return value ~= inaccessible end
 local blocked = {}
 canaccesstable = function(value) return value ~= blocked end
+assert(ns.Readable(id) == nil and not ns.IsReadable(inaccessible) and ns.Readable(2840) == 2840)
 assert(not ns.ReadableTable(secret) and not ns.ReadableTable(blocked))
 assert(not ns.ReadableTable(42) and not ns.ReadableTable(nil))
 local link = "|Hitem:2841|h[Bronze Bar]|h"
 assert(ns.LinkItemID(link) == id and ns.MatchingLink(id, link) == link)
 assert(not ns.MatchingLink(2840, link) and not ns.MatchingLink(nil, "bad"))
-assert(not ns.LinkItemID("item:0") and not ns.LinkItemID(secret) and not ns.LinkItemID("bad"))
+assert(not ns.LinkItemID("item:0") and not ns.LinkItemID(42) and not ns.LinkItemID("bad"))
 assert(not ns.LinkItemID("questitem:2841") and not ns.LinkItemID("item:2841abc"), "Match only complete item IDs")
-for _, bad in ipairs({ -1, 0, 1.5, "2841", 2147483648, math.huge, secret }) do
+for _, bad in ipairs({ -1, 0, 1.5, "2841", 2147483648, math.huge }) do
     assert(ns.GetQuote(bad) == nil)
 end
 assert(ns.ValidPrice(0.07) == 0.07)
-for _, value in ipairs({ 0, -1, 21.5, math.huge, 0 / 0, "21", secret }) do
+for _, value in ipairs({ 0, -1, 21.5, math.huge, 0 / 0, "21" }) do
     price = value
     assert(not quote())
 end
 price = nil
 assert(not quote() and ns.GetRecord(id).cost == 20)
 price, reads = 23, 0
-local q = quote()
-assert(q.mark == "+" and q.profit == 1 and reads == 1)
+local gainMark, gainProfit = quote()
+assert(gainMark == "+" and gainProfit == 1 and reads == 1)
 assert(not ns.GetQuote(2840) and reads == 1, "Only items with saved costs need market prices")
 
 local function copper(amount) return amount .. "c" end
@@ -75,7 +79,7 @@ end
 assert(ns.VariantKey(2841, "item:2841") == "2841")
 assert(ns.VariantKey(2841, "|cnIQ1:|Hitem:2841::::::::32:1490:::::::::|h[Bronze Bar]|h|r") == "2841")
 assert(not ns.VariantKey(8211, "item:8212"))
-assert(not ns.VariantKey(8211, secret) and not ns.VariantKey(8211, nil))
+assert(not ns.VariantKey(8211, 8211) and not ns.VariantKey(8211, nil))
 local function variant(link) return ns.VariantKey(8211, link) end
 assert(not variant("questitem:8211"))
 for _, bad in ipairs({ "nan", "inf", "0x10", "1.5", "1e2" }) do

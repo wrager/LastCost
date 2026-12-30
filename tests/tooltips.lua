@@ -25,8 +25,8 @@ end
 C_Container = { GetContainerNumSlots = function() return 0 end }
 Enum.BagIndex = { Backpack = 0 }
 NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
-local hidden = {}
-issecretvalue = function(value) return value == hidden end
+local hidden, secretID = {}, 999
+issecretvalue = function(value) return value == hidden or value == secretID end
 ns.OpenMarket("Test")
 ns.SaveRecord(101, 100000, "craft", now, "Test Smith-Alpha", "MAGE")
 ns.SaveRecord(102, 20, "craft", now - 3 * 86400)
@@ -242,7 +242,8 @@ assert(bag:NumLines() == 0)
 ns.SaveRecord(103, 20, "craft", now)
 ns.RefreshTooltips()
 assert(bag:value(header("craft", badge(0))) == amount(20))
-bag:replace({ id = hidden, hyperlink = hidden })
+ns.SaveRecord(secretID, 20, "craft", now)
+bag:replace({ id = secretID, hyperlink = hidden })
 assert(bag:NumLines() == 0)
 bag:replace({ id = 102 })
 assert(bag:value(header("craft", badge(0))) == amount(20))

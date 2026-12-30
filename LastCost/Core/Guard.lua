@@ -34,24 +34,22 @@ function ns.ShortName(fullName)
 end
 
 function ns.ItemID(value)
-    value = ns.Readable(value)
     if type(value) == "number" and value > 0 and value < 2147483648 and value == math.floor(value) then
         return value
     end
 end
 
 function ns.ValidPrice(value)
-    value = ns.Readable(value)
     if type(value) == "number" and value > 0 and value < 2^53 then return value end
 end
 
 function ns.WholeCopper(value)
-    value = ns.ValidPrice(value)
-    if value and value == math.floor(value) then return value end
+    if type(value) == "number" and value > 0 and value < 2^53 and value == math.floor(value) then
+        return value
+    end
 end
 
 function ns.LinkItemID(link)
-    link = ns.Readable(link)
     if type(link) ~= "string" then return end
     local id, delimiter = link:match("^item:(%d+)(.?)")
     if not id then id, delimiter = link:match("|Hitem:(%d+)(.?)") end

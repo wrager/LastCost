@@ -115,8 +115,8 @@ function events.TRADE_SKILL_CRAFT_BEGIN(id)
 end
 
 function events.UNIT_SPELLCAST_START(unit, guid, id)
-    if unit ~= "player" then return end
-    id = ns.ItemID(id)
+    if ns.Readable(unit) ~= "player" then return end
+    id = ns.ItemID(ns.Readable(id))
     if failure and failure.id == id then failure = nil end
     if activeRecipe and not activeRecipe.guid and activeRecipe.id == id then
         activeRecipe.guid = ns.Readable(guid)
@@ -124,8 +124,8 @@ function events.UNIT_SPELLCAST_START(unit, guid, id)
 end
 
 function events.UNIT_SPELLCAST_SUCCEEDED(unit, guid, id)
-    if unit ~= "player" then return end
-    id, guid = ns.ItemID(id), ns.Readable(guid)
+    if ns.Readable(unit) ~= "player" then return end
+    id, guid = ns.ItemID(ns.Readable(id)), ns.Readable(guid)
     if not id or guid and guid == lastGUID then return end
     if failure and failure.id == id then failure = nil end
     if activeRecipe and activeRecipe.guid and guid and activeRecipe.guid ~= guid then return end
@@ -152,8 +152,8 @@ function events.UNIT_SPELLCAST_SUCCEEDED(unit, guid, id)
 end
 
 local function cancel(unit, guid, id, interrupted)
-    if unit ~= "player" then return end
-    id, guid = ns.ItemID(id), ns.Readable(guid)
+    if ns.Readable(unit) ~= "player" then return end
+    id, guid = ns.ItemID(ns.Readable(id)), ns.Readable(guid)
     if activeRecipe and activeRecipe.guid then
         if activeRecipe.id == id and activeRecipe.guid == guid then activeRecipe = nil end
         return

@@ -53,7 +53,7 @@ function GetCurrentRegion() return 3 end
 function UnitFactionGroup() return "Alliance" end
 function GetNormalizedRealmName() return "Alpha" end
 local forecast
-function ns.RefreshTooltips() forecast = ns.GetQuote(2841) end
+function ns.RefreshTooltips() _, forecast = ns.GetQuote(2841) end
 loadEvents(addonName, ns)
 fire("PLAYER_LOGIN")
 ns.RegisterSettings()
@@ -62,24 +62,24 @@ assert(registeredControls.dropdown == controls.priority)
 assert(hint() == ns.Text.pricePriorityHint .. "\n" .. ns.Text.statusInactive)
 assert(not ns.batches)
 fire("PLAYER_ENTERING_WORLD")
-assert(ns.GetRecord(2841) == saved[2841] and ns.QuoteAt(saved[2841].cost, 314).profit == 50)
+assert(ns.GetRecord(2841) == saved[2841] and ns.SaleResult(314, saved[2841].cost, 1) == 50)
 tick()
 assert(not forecast, "Automatic market quotes require a pricing addon")
 TSM_API = { GetCustomPriceValue = function() return 240 end }
 fire("ADDON_LOADED", "TradeSkillMaster")
 tick()
-assert(forecast.profit == -20, "TradeSkillMaster prices work without its auction window")
+assert(forecast == -20, "TradeSkillMaster prices work without its auction window")
 assert(hint() == ns.Text.pricePriorityHint, "Loading a price source must clear the inactive status in the tooltip")
 Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function() return 314 end } } }
 fire("ADDON_LOADED", "Auctionator")
 tick()
-assert(hint() == ns.Text.pricePriorityHint and forecast.profit == -20)
+assert(hint() == ns.Text.pricePriorityHint and forecast == -20)
 local choices = options()
 assert(#choices == 2 and choices[1] == "Auctionator" and choices[2] == "TradeSkillMaster")
 controls.priority:SetValue(choices[1])
 tick()
-assert(forecast.profit == 50)
+assert(forecast == 50)
 controls.priority:SetValue(choices[2])
 tick()
-assert(forecast.profit == -20)
+assert(forecast == -20)
 assert(LastCostDB["3:Alpha Alliance"] == saved and saved[2841].cost == 248)

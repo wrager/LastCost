@@ -20,8 +20,9 @@ local cost = ns.GetRecord(item).cost
 assert(cost == 248)
 local profit, mark = ns.SaleResult(314, cost, 14)
 assert(profit == 704 and mark == "+")
-local quote = ns.QuoteAt(cost, 314)
-assert(quote.price == 314 and quote.profit == 50 and quote.mark == "+")
+prices[item] = 314
+local quoteMark, quoteProfit, quotePrice = ns.GetQuote(item)
+assert(quotePrice == 314 and quoteProfit == 50 and quoteMark == "+")
 assert(ns.VariantKey(item, "item:2841") == "2841")
 local batch = ns.GetRecord(item)
 assert(ns.AgeBadge(batch.date) == "(" .. string.format(ns.Text.age, 0) .. ")")

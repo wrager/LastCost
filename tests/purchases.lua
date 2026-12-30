@@ -132,7 +132,7 @@ assert(not ns.GetRecord(item))
 bagStack(4, 1, item, 3)
 fire("BAG_UPDATE_DELAYED")
 local vendorRecord = record(item, 90, "vendor")
-assert(ns.QuoteAt(vendorRecord.cost, 100).profit == 5 and not ns.GetQuote(item))
+assert(ns.SaleResult(100, vendorRecord.cost, 1) == 5 and not ns.GetQuote(item))
 
 BuyMerchantItem(2)
 fireAddonEvent("MERCHANT_CLOSED")
