@@ -21,7 +21,7 @@ local function recipe(id, count, selected, level, hooked, guid)
         for _, choice in ipairs(selected) do
             if type(choice) == "table" then
                 local reagent = type(choice.reagent) == "table" and choice.reagent
-                local itemID = ns.ItemID(reagent and reagent.itemID or choice.itemID)
+                local itemID = ns.ItemID(reagent and reagent.itemID)
                 local slot = choice.dataSlotIndex
                 local quantity = ns.ItemID(choice.quantity)
                 if type(slot) == "number" and itemID and quantity then

@@ -17,6 +17,7 @@ const toc = read(join(addon, addon + ".toc"));
 const manifest = parseToc(toc);
 const modules = modulesFor(manifest, values.client);
 assert.match(toc, /^## Interface: 16001$/m);
+assert.match(toc, /^## AllowLoadGameType: camelot$/m);
 assert.match(toc, /^## Title: LastCost$/m);
 assert.doesNotMatch(toc, /^## (?:RequiredDeps|Dependencies):/m);
 assert.match(toc, /^## OptionalDeps: Auctionator, TradeSkillMaster$/m);

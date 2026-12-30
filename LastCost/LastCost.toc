@@ -1,4 +1,5 @@
 ## Interface: 16001
+## AllowLoadGameType: camelot
 ## Title: LastCost
 ## IconTexture: Interface\AddOns\LastCost\Icon
 ## Notes: Shows what an item last cost to craft or buy and estimated profit when selling it at auction. Uses Auctionator or TradeSkillMaster for crafting costs and market prices.

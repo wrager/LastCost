@@ -237,9 +237,6 @@ begin(nil, "bad", "bad")
 begin(recipe, "bad", "bad")
 success("invalid-arguments")
 assert(cost() == 29)
-craft("flat", { "bad", { quantity = 0, dataSlotIndex = 3, itemID = 3 },
-    { dataSlotIndex = 3, itemID = 3, quantity = 1 } })
-assert(cost() == 40, "Keep the flat selection after skipping invalid choices")
 
 begin(recipe, 3, choices)
 choices[1] = nil

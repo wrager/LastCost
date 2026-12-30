@@ -98,7 +98,7 @@ C_TradeSkillUI = {
         } }
     end,
 }
-local choices = { { itemID = chosenReagent, dataSlotIndex = 1, quantity = 1 } }
+local choices = { { reagent = { itemID = chosenReagent }, dataSlotIndex = 1, quantity = 1 } }
 local function startCraft(guid)
     fire("TRADE_SKILL_CRAFT_BEGIN", recipe)
     fire("UNIT_SPELLCAST_START", "player", guid, recipe)
