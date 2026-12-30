@@ -68,8 +68,8 @@ local function mailStack(link, getSlot, itemID, ...)
 end
 
 local function hoveredTarget(tip, itemID)
-    local info = tip.GetProcessingTooltipInfo and ns.ReadableTable(tip:GetProcessingTooltipInfo())
-    if not info and tip.GetPrimaryTooltipInfo then info = ns.ReadableTable(tip:GetPrimaryTooltipInfo()) end
+    local info = ns.ReadableTable(tip:GetProcessingTooltipInfo())
+    if not info then info = ns.ReadableTable(tip:GetPrimaryTooltipInfo()) end
     local args = info and ns.ReadableTable(info.getterArgs)
     if not args then return end
     local getter = ns.Readable(info.getterName)
@@ -108,10 +108,10 @@ end
 
 local function shrinkSpacer(block)
     local line = block.spacer
-    if not line or block.spacerShrunk or not line.GetFont or not line.SetFont then return end
+    if not line or block.spacerShrunk then return end
     local path, size, flags = line:GetFont()
     if not path or not size then return end
-    block.spacerFont = line.GetFontObject and line:GetFontObject() or nil
+    block.spacerFont = line:GetFontObject()
     block.spacerPath, block.spacerSize, block.spacerFlags = path, size, flags or ""
     line:SetFont(path, SPACER_HEIGHT, block.spacerFlags)
     block.spacerShrunk = true
@@ -121,10 +121,8 @@ local function restoreSpacer(block)
     if not block.spacerShrunk then return end
     local line = block.spacer
     if line then
-        if line.SetFont then
-            line:SetFont(block.spacerPath, block.spacerSize, block.spacerFlags)
-        end
-        if block.spacerFont and line.SetFontObject then
+        line:SetFont(block.spacerPath, block.spacerSize, block.spacerFlags)
+        if block.spacerFont then
             line:SetFontObject(nil)
             line:SetFontObject(block.spacerFont)
         end
@@ -308,14 +306,12 @@ local function onItem(tip, data)
         clearRows(tip)
     end
     local state = windows[tip]
-    if tip.GetPrimaryTooltipData then
-        local kind, id = primaryIdentity(tip)
-        if #state.blocks > 0 and (kind == nil or kind ~= state.primaryType or id ~= state.primaryID) then
-            hideBlocks(tip, state)
-            state.blocks = {}
-        end
-        state.primaryType, state.primaryID = kind, id
+    local kind, id = primaryIdentity(tip)
+    if #state.blocks > 0 and (kind == nil or kind ~= state.primaryType or id ~= state.primaryID) then
+        hideBlocks(tip, state)
+        state.blocks = {}
     end
+    state.primaryType, state.primaryID = kind, id
     local itemID, itemLink = displayedItem(tip, data)
     if not itemID then return end
     local blocks = state.blocks
@@ -345,16 +341,14 @@ function ns.RefreshTooltips()
         local blocks = state.blocks
         if #blocks > 0 and not tip:IsForbidden() and ns.Readable(tip:IsShown()) then
             local valid = true
-            if tip.GetPrimaryTooltipData then
-                local kind, id, primary = primaryIdentity(tip)
-                if kind == nil or kind ~= state.primaryType or id ~= state.primaryID then
-                    hideBlocks(tip, state)
-                    valid = false
-                elseif kind == Enum.TooltipDataType.Item then
-                    for _, block in ipairs(blocks) do
-                        if block.itemID == id then
-                            block.itemID, block.itemLink = displayedItem(tip, primary)
-                        end
+            local kind, id, primary = primaryIdentity(tip)
+            if kind == nil or kind ~= state.primaryType or id ~= state.primaryID then
+                hideBlocks(tip, state)
+                valid = false
+            elseif kind == Enum.TooltipDataType.Item then
+                for _, block in ipairs(blocks) do
+                    if block.itemID == id then
+                        block.itemID, block.itemLink = displayedItem(tip, primary)
                     end
                 end
             end

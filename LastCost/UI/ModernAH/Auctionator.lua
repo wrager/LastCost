@@ -1,5 +1,5 @@
 local addonName, ns = ...
-local view, form, titleArea, database
+local view, form, titleArea, database, watching
 local marked = setmetatable({}, { __mode = "k" })
 
 local function hook(owner, method, fn)
@@ -88,6 +88,8 @@ function ns.RefreshSelling(tab)
 end
 
 function ns.WatchSelling()
+    if watching then return end
+    watching = true
     local register = Auctionator.API.v1.RegisterForDBUpdate
     if register then register(addonName, ns.ScheduleRefresh) end
     if Auctionator.Constants and Auctionator.Constants.IsForever then

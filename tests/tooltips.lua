@@ -1,9 +1,5 @@
-local function money(amount, separateThousands)
-    assert(separateThousands == true and amount >= 0)
-    return "<" .. amount .. ">"
-end
-GetMoneyString = money
 local addonName, ns = ...
+local money = GetMoneyString
 assert(addonName == "LastCost")
 
 local onItem
@@ -43,33 +39,6 @@ Auctionator = { API = { v1 = {
     end,
 } } }
 
-local normalFont = { path = "Fonts\\FRIZQT__.TTF", size = 12, flags = "" }
-local function font(text)
-    local field = {
-        text = text, shown = true, font = normalFont,
-        path = normalFont.path, size = normalFont.size, flags = normalFont.flags,
-    }
-    function field:GetFontObject() return self.font end
-    function field:SetFontObject(value)
-        if value == self.font then return end
-        self.font = value
-        if value then
-            self.overridden = false
-            self.path, self.size, self.flags = value.path, value.size, value.flags
-        end
-    end
-    function field:GetFont() return self.path, self.size, self.flags end
-    function field:SetFont(path, size, flags)
-        self.overridden = true
-        self.path, self.size, self.flags = path, size, flags
-    end
-    function field:SetText(value) self.text = value end
-    function field:SetTextColor(r, g, b) self.color = { r, g, b } end
-    function field:Show() self.shown = true end
-    function field:Hide() self.shown = false end
-    return field
-end
-
 local function checkColor(field, r, g, b)
     local color = assert(field.color, field.text)
     assert(color[1] == r and color[2] == g and color[3] == b, field.text)
@@ -86,27 +55,7 @@ local function checkRow(tip, row, label, value)
 end
 
 local function tooltip(data)
-    local tip = { lines = {}, hooks = {}, data = data, shown = true }
-    function tip:HookScript(event, callback)
-        assert(not self.hooks[event])
-        self.hooks[event] = callback
-    end
-    function tip:NumLines() return #self.lines end
-    function tip:GetLeftLine(index) return self.lines[index][1] end
-    function tip:GetRightLine(index) return self.lines[index][2] end
-    function tip:IsForbidden() return self.forbidden end
-    function tip:IsShown() return self.shown end
-    function tip:Show() self.shown = true end
-    function tip:GetPrimaryTooltipData() return self.data end
-    function tip:AddLine(text)
-        self.lines[#self.lines + 1] = { font(text) }
-    end
-    function tip:AddDoubleLine(label, value, lr, lg, lb, r, g, b)
-        local left, right = font(label), font(value)
-        left:SetTextColor(lr, lg, lb)
-        right:SetTextColor(r, g, b)
-        self.lines[#self.lines + 1] = { left, right }
-    end
+    local tip = createTooltip(data)
     function tip:visible()
         local count = 0
         for _, row in ipairs(self.lines) do
@@ -273,7 +222,7 @@ assert(clearedSpacer.size == 12 and clearedSpacer.font == normalFont and not cle
 local skinned = tooltip({ id = 101 })
 skinned:AddLine("Header")
 function skinned:AddLine(text)
-    local line = font(text)
+    local line = createRegion(nil, text)
     line:SetFontObject(nil)
     line:SetFont("Fonts\\Custom.ttf", 13, "OUTLINE")
     self.lines[#self.lines + 1] = { line }

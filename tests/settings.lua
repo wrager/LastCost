@@ -1,6 +1,6 @@
 local addonName, ns = ...
 local category, controls = {}, {}
-local onEvent, options, hint, registrations, pending
+local options, hint, registrations
 local saved = { [2841] = { cost = 248, source = "vendor" } }
 LastCostDB = { ["3:Alpha Alliance"] = saved }
 LastCostSettings = { priority = "bad" }
@@ -47,31 +47,8 @@ function Settings.RegisterAddOnCategory(parent)
     assert(parent == category and options and registeredControls.dropdown)
 end
 
-function CreateFrame()
-    local events = {}
-    return {
-        RegisterEvent = function(_, name)
-            assert(type(name) == "string" and not events[name])
-            events[name] = true
-        end,
-        UnregisterEvent = function(_, name)
-            assert(type(name) == "string" and events[name])
-            events[name] = nil
-        end,
-        RegisterUnitEvent = function(self, name, unit)
-            assert(unit == "player")
-            self:RegisterEvent(name)
-        end,
-        SetScript = function(_, _, fn) onEvent = fn end,
-    }
-end
-local function fire(event, ...) onEvent(nil, event, ...) end
-C_Timer = { After = function(delay, fn) assert(delay == 0 and not pending) pending = fn end }
-local function tick()
-    local fn = assert(pending)
-    pending = nil
-    fn()
-end
+local function fire(event, ...) assert(fireAddonEvent(event, ...), event) end
+local function tick() tickTimers(true) end
 function GetCurrentRegion() return 3 end
 function UnitFactionGroup() return "Alliance" end
 function GetNormalizedRealmName() return "Alpha" end

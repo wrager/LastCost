@@ -228,49 +228,20 @@ async function run(suite, locale) {
       await chunk("Core/Guard.lua", read(join(addon, "Core/Guard.lua")), true);
       lua.ctx.localeSource = read(join(addon, "Core/Locale.lua"));
     } else {
+      if (["blizzard", "selling", "purchases", "events", "settings", "installed", "tooltips"].includes(suite)) {
+        const fixture = join("tests", "fixtures", "widgets.lua");
+        await chunk(fixture, read(fixture));
+      }
       for (const file of modules.slice(0, -1)) {
         if (isolated && !file.startsWith("Core/")) continue;
         await chunk(file, read(join(addon, file)), true);
       }
       if (["blizzard", "selling", "purchases"].includes(suite)) {
-        await lua.doString(`
-          local events, onEvent = {}
-          function CreateFrame(kind)
-            assert(kind == "Frame")
-            return {
-              SetScript = function(_, name, fn)
-                assert(name == "OnEvent" and type(fn) == "function")
-                onEvent = fn
-              end,
-              RegisterUnitEvent = function(self, name, unit)
-                assert(unit == "player")
-                self:RegisterEvent(name)
-              end,
-              RegisterEvent = function(_, name)
-                assert(type(name) == "string" and not events[name])
-                events[name] = true
-              end,
-              UnregisterEvent = function(_, name)
-                assert(type(name) == "string" and events[name])
-                events[name] = nil
-              end,
-            }
-          end
-          function fireAddonEvent(name, ...)
-            if not events[name] then return false end
-            onEvent(nil, name, ...)
-            return true
-          end
-        `);
         await chunk(modules.at(-1), read(join(addon, modules.at(-1))), true);
       } else if (suite === "events" || suite === "settings" || suite === "installed") {
         lua.ctx.eventSource = read(join(addon, "UI/Events.lua"));
         await lua.doString('loadEvents = compileAddon(eventSource, "@UI/Events.lua")');
       }
-    }
-    if (["selling", "blizzard", "installed"].includes(suite)) {
-      const fixture = join("tests", "fixtures", "widgets.lua");
-      await chunk(fixture, read(fixture));
     }
     if (suite === "selling") {
       const fixture = join("tests", "fixtures", "selling.lua");

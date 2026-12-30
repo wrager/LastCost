@@ -8,11 +8,7 @@ function GetCurrentRegion() return 3 end
 function UnitFactionGroup() return "Alliance" end
 function GetNormalizedRealmName() return "Alpha" end
 
-local addonRefresh, refreshes, blizzardRefreshes, tooltipAttachments = nil, 0, 0, 0
-C_Timer = { After = function(delay, fn)
-    assert(delay == 0 and not addonRefresh)
-    addonRefresh = fn
-end }
+local refreshes, blizzardRefreshes, tooltipAttachments = 0, 0, 0
 function ns.RefreshTooltips() refreshes = refreshes + 1 end
 function ns.AttachTooltips() tooltipAttachments = tooltipAttachments + 1 end
 AuctionHouseFrame = {}
@@ -21,11 +17,7 @@ function ns.RefreshBlizzard() blizzardRefreshes = blizzardRefreshes + 1 end
 local function fire(event, ...)
     local before = refreshes
     assert(fireAddonEvent(event, ...), event)
-    if addonRefresh then
-        local fn = addonRefresh
-        addonRefresh = nil
-        fn()
-    end
+    tickTimers()
     return refreshes > before
 end
 

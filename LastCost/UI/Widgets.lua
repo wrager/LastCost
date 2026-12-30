@@ -130,10 +130,7 @@ function ns.ShowMarker(button, quote)
         if marker then marker.hide() end
         return
     end
-    if not marker then
-        if not button.CreateTexture or not button.CreateFontString then return end
-        marker = createMarker(button)
-    end
+    marker = marker or createMarker(button)
     if quote.mark == "=" then
         marker.arrow:Hide()
         marker.equal:Show()

@@ -1,39 +1,13 @@
 local addonName, ns = ...
-local frame, events, queue, onEvent, onPrice = {}, {}, {}
+local onPrice
 local refreshes, reads, price, region = 0, 0, 14000, 3
 local current
-function CreateFrame(kind)
-    assert(kind == "Frame")
-    return frame
-end
-function frame:SetScript(key, fn)
-    assert(key == "OnEvent" and not onEvent)
-    onEvent = fn
-end
-function frame:RegisterEvent(event)
-    assert(type(event) == "string" and not events[event])
-    events[event] = true
-end
-function frame:UnregisterEvent(event)
-    assert(type(event) == "string" and events[event])
-    events[event] = nil
-end
-function frame:RegisterUnitEvent(event, unit)
-    self:RegisterEvent(event)
-    events[event] = unit
-end
+local queue = timerQueue
 local function fire(event, ...)
-    assert(events[event], event)
-    onEvent(frame, event, ...)
+    assert(fireAddonEvent(event, ...), event)
 end
-C_Timer = { After = function(delay, fn)
-    assert(delay == 0)
-    table.insert(queue, fn)
-end }
 local function tick()
-    assert(#queue == 1)
-    table.remove(queue, 1)()
-    assert(#queue == 0)
+    tickTimers(true)
 end
 function ns.RefreshTooltips()
     refreshes = refreshes + 1
@@ -56,11 +30,11 @@ local function trackSelling()
 end
 ns.RefreshSelling = trackSelling
 function ns.WatchSelling()
-    assert(not sellingReady)
+    local currentRefresh = ns.RefreshSelling
     ns.RefreshSelling = refreshSelling
     watchSelling()
     sellingReady = true
-    ns.RefreshSelling = trackSelling
+    ns.RefreshSelling = currentRefresh
 end
 local source = { API = { v1 = {
     RegisterForDBUpdate = function(caller, fn)
@@ -87,6 +61,7 @@ Settings = {
 LastCostDB = { untouched = true }
 local saved = LastCostDB
 loadEvents(addonName, ns)
+local events = addonEvents
 for _, suffix in ipairs({ "START", "SUCCEEDED", "INTERRUPTED", "FAILED", "FAILED_QUIET" }) do
     assert(events["UNIT_SPELLCAST_" .. suffix] == "player", suffix)
 end

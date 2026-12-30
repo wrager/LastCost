@@ -10,18 +10,11 @@ local function location(id)
     return { id = id, IsValid = function(self) return self.id ~= nil end }
 end
 C_Item = { GetItemID = function(item) return assert(item.id) end }
-function CreateFrame(kind, name, parent)
-    assert(kind == "Frame" and not name and not parent.anchor)
-    local anchor = createRegion()
-    parent.anchor = anchor
-    function anchor:SetSize(width, height) assert(width == 320 and height == 34) end
-    function anchor:SetPoint(point, owner, relPoint, x, y)
-        assert(point == "TOPLEFT" and owner == parent and relPoint == "TOPLEFT" and x == 200 and y == 38)
-    end
-    return anchor
-end
 
-local function checkCoupled(anchor)
+local function checkCoupled(form, anchor)
+    assert(anchor.width == 320 and anchor.height == 34)
+    assert(anchor.point[1] == "TOPLEFT" and anchor.point[2] == form and anchor.point[3] == "TOPLEFT"
+        and anchor.point[4] == 200 and anchor.point[5] == 38)
     if #anchor.labels == 0 then return end
     local costLabel, costValue, profitLabel, profitValue = unpack(anchor.labels)
     for _, label in ipairs(anchor.labels) do
@@ -44,7 +37,7 @@ end
 
 local function checkDisplay(form, ...)
     local anchor = form.anchor
-    checkCoupled(anchor)
+    checkCoupled(form, anchor)
     checkSaleRows(anchor, ...)
 end
 function hooksecurefunc(form, method, callback)
