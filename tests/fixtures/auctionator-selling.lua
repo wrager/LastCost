@@ -31,6 +31,7 @@ ns.SaveRecord(2847, 1450, "vendor")
 Auctionator.Database:SetPrice("2847", 2000)
 AuctionatorSellingFrame = tab
 ns.WatchSelling()
+ns.RefreshSelling()
 form:UpdateSalesPrice(1450)
 local arrow = assert(first.textures[1])
 assert(not arrow.hidden and arrow.coords[3] == 1 and arrow.color[2] == 1 and first.labels[1].hidden)

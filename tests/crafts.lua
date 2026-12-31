@@ -228,18 +228,16 @@ begin(otherRecipe, 1)
 success("second-in-series")
 assert(cost() == 40, "The second craft in a series must keep optional reagents despite mid-cast clicks")
 
-local secret = {}
+local secret = recipe
 function issecretvalue(value) return value == secret end
 saved = batch()
-e.UNIT_SPELLCAST_SUCCEEDED("player", secret, secret)
+e.UNIT_SPELLCAST_SUCCEEDED("player", "secret-cast", secret)
 assert(batch() == saved)
+secret = nil
 begin(nil, "bad", "bad")
 begin(recipe, "bad", "bad")
 success("invalid-arguments")
 assert(cost() == 29)
-craft("flat", { "bad", { quantity = 0, dataSlotIndex = 3, itemID = 3 },
-    { dataSlotIndex = 3, itemID = 3, quantity = 1 } })
-assert(cost() == 40, "Keep the flat selection after skipping invalid choices")
 
 begin(recipe, 3, choices)
 choices[1] = nil

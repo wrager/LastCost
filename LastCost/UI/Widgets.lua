@@ -124,24 +124,21 @@ local function createMarker(button)
     return marker
 end
 
-function ns.ShowMarker(button, quote)
+function ns.ShowMarker(button, mark)
     local marker = markers[button]
-    if not quote then
+    if not mark then
         if marker then marker.hide() end
         return
     end
-    if not marker then
-        if not button.CreateTexture or not button.CreateFontString then return end
-        marker = createMarker(button)
-    end
-    if quote.mark == "=" then
+    marker = marker or createMarker(button)
+    if mark == "=" then
         marker.arrow:Hide()
         marker.equal:Show()
     else
-        local up = quote.mark == "+"
+        local up = mark == "+"
         marker.equal:Hide()
         marker.arrow:SetTexCoord(0, 0.5625, up and 1 or 0, up and 0 or 1)
-        marker.arrow:SetVertexColor(ns.MarkColor(quote.mark))
+        marker.arrow:SetVertexColor(ns.MarkColor(mark))
         marker.arrow:Show()
     end
 end

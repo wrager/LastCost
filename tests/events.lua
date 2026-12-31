@@ -1,39 +1,13 @@
 local addonName, ns = ...
-local frame, events, queue, onEvent, onPrice = {}, {}, {}
+local onPrice
 local refreshes, reads, price, region = 0, 0, 14000, 3
-local current
-function CreateFrame(kind)
-    assert(kind == "Frame")
-    return frame
-end
-function frame:SetScript(key, fn)
-    assert(key == "OnEvent" and not onEvent)
-    onEvent = fn
-end
-function frame:RegisterEvent(event)
-    assert(type(event) == "string" and not events[event])
-    events[event] = true
-end
-function frame:UnregisterEvent(event)
-    assert(type(event) == "string" and events[event])
-    events[event] = nil
-end
-function frame:RegisterUnitEvent(event, unit)
-    self:RegisterEvent(event)
-    events[event] = unit
-end
+local currentMark, currentProfit
+local queue = timerQueue
 local function fire(event, ...)
-    assert(events[event], event)
-    onEvent(frame, event, ...)
+    assert(fireAddonEvent(event, ...), event)
 end
-C_Timer = { After = function(delay, fn)
-    assert(delay == 0)
-    table.insert(queue, fn)
-end }
 local function tick()
-    assert(#queue == 1)
-    table.remove(queue, 1)()
-    assert(#queue == 0)
+    tickTimers(true)
 end
 function ns.RefreshTooltips()
     refreshes = refreshes + 1
@@ -51,16 +25,16 @@ local sellingReady, sellingRefreshes = false, 0
 local watchSelling, refreshSelling = ns.WatchSelling, ns.RefreshSelling
 local function trackSelling()
     assert(sellingReady)
-    current = ns.GetQuote(101)
+    currentMark, currentProfit = ns.GetQuote(101)
     sellingRefreshes = sellingRefreshes + 1
 end
 ns.RefreshSelling = trackSelling
 function ns.WatchSelling()
-    assert(not sellingReady)
+    local currentRefresh = ns.RefreshSelling
     ns.RefreshSelling = refreshSelling
     watchSelling()
     sellingReady = true
-    ns.RefreshSelling = trackSelling
+    ns.RefreshSelling = currentRefresh
 end
 local source = { API = { v1 = {
     RegisterForDBUpdate = function(caller, fn)
@@ -87,6 +61,7 @@ Settings = {
 LastCostDB = { untouched = true }
 local saved = LastCostDB
 loadEvents(addonName, ns)
+local events = addonEvents
 for _, suffix in ipairs({ "START", "SUCCEEDED", "INTERRUPTED", "FAILED", "FAILED_QUIET" }) do
     assert(events["UNIT_SPELLCAST_" .. suffix] == "player", suffix)
 end
@@ -128,7 +103,7 @@ fire("AUCTION_HOUSE_SHOW")
 ns.SaveRecord(101, 15000, "craft", 1)
 fire("BAG_UPDATE_DELAYED")
 tick()
-assert(current.profit == -1700 and reads == 1)
+assert(currentProfit == -1700 and reads == 1)
 price = 15791
 fire("ITEM_SEARCH_RESULTS_UPDATED")
 assert(#queue == 0 and not events.COMMODITY_SEARCH_RESULTS_UPDATED)
@@ -136,19 +111,19 @@ onPrice()
 fire("AUCTION_HOUSE_AUCTION_CREATED")
 fire("BAG_UPDATE_DELAYED")
 tick()
-assert(current.mark == "+" and reads == 2 and refreshes == standaloneRefreshes + 2)
+assert(currentMark == "+" and reads == 2 and refreshes == standaloneRefreshes + 2)
 region = 1
 fire("PLAYER_ENTERING_WORLD")
 tick()
-assert(not current)
+assert(not currentMark)
 region, faction = 3, "Horde"
 fire("PLAYER_ENTERING_WORLD")
 tick()
-assert(not current)
+assert(not currentMark)
 faction = "Alliance"
 fire("PLAYER_ENTERING_WORLD")
 tick()
-assert(attachments == 1 and current.mark == "+" and reads == 3)
+assert(attachments == 1 and currentMark == "+" and reads == 3)
 fire("AUCTION_HOUSE_SHOW")
 fire("BAG_UPDATE_DELAYED")
 tick()
@@ -168,7 +143,7 @@ assert(realm == ns.batches)
 faction = nil
 fire("PLAYER_ENTERING_WORLD")
 tick()
-assert(not ns.batches and not current)
+assert(not ns.batches and not currentMark)
 faction = "Alliance"
 fire("PLAYER_ENTERING_WORLD")
 tick()
@@ -189,37 +164,38 @@ fire("UNIT_SPELLCAST_FAILED_QUIET", "player", "rejected", 101)
 assert(#queue == 0, "Failed crafts must not refresh auction windows")
 
 local vest = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
-local loaded, tooltip, marker, sellingMarker = false
+local loaded, tooltipProfit, marker, sellingMarker = false
 ns.SaveRecord(8211, 1000)
 function Auctionator.API.v1.GetAuctionPriceByItemLink(caller, link)
     assert(caller == addonName and link == vest)
     return loaded and 1200 or 900
 end
-function ns.RefreshTooltips() tooltip = ns.GetQuote(8211, vest) end
-function ns.RefreshBlizzard() marker = ns.GetQuote(8211, vest).mark end
-function ns.RefreshSelling() sellingMarker = ns.GetQuote(8211, vest).mark end
+function ns.RefreshTooltips() _, tooltipProfit = ns.GetQuote(8211, vest) end
+function ns.RefreshBlizzard() marker = (ns.GetQuote(8211, vest)) end
+function ns.RefreshSelling() sellingMarker = (ns.GetQuote(8211, vest)) end
 fire("BAG_UPDATE_DELAYED")
 tick()
-assert(tooltip.profit == -145 and not marker and not sellingMarker)
+assert(tooltipProfit == -145 and not marker and not sellingMarker)
 fire("AUCTION_HOUSE_SHOW")
 tick()
-assert(tooltip.profit == -145 and marker == "-" and sellingMarker == "-")
+assert(tooltipProfit == -145 and marker == "-" and sellingMarker == "-")
 loaded = true
 fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
-assert(tooltip.profit == 140 and marker == "-" and sellingMarker == "-" and #queue == 0)
+assert(tooltipProfit == 140 and marker == "-" and sellingMarker == "-" and #queue == 0)
 assert(events.ITEM_DATA_LOAD_RESULT, "No item load notification to refresh stale vest markers")
 
-local hidden = {}
+local hidden = 8211
 function issecretvalue(value) return value == hidden end
 fire("ITEM_DATA_LOAD_RESULT", 8211, false)
 fire("ITEM_DATA_LOAD_RESULT", 8211, hidden)
 fire("ITEM_DATA_LOAD_RESULT", hidden, true)
 fire("ITEM_DATA_LOAD_RESULT", 8212, true)
 assert(#queue == 0)
+hidden = nil
 fire("ITEM_DATA_LOAD_RESULT", 8211, true)
 fire("ITEM_DATA_LOAD_RESULT", 8211, true)
 tick()
-assert(tooltip.profit == 140 and marker == "+" and sellingMarker == "+")
+assert(tooltipProfit == 140 and marker == "+" and sellingMarker == "+")
 
 function time() return 1800000000 end
 function UnitClass() return "Mage", "MAGE" end
@@ -232,7 +208,7 @@ price = 1300
 fire("TRADE_SKILL_CRAFT_BEGIN", 101)
 fire("UNIT_SPELLCAST_SUCCEEDED", "player", "priced-craft", 101)
 tick()
-assert(ns.GetRecord(8211).cost == 1300 and tooltip.profit == -160 and marker == "-" and sellingMarker == "-")
+assert(ns.GetRecord(8211).cost == 1300 and tooltipProfit == -160 and marker == "-" and sellingMarker == "-")
 
 function ns.RefreshSelling() error("Auctionator frame replaced", 0) end
 fire("BAG_UPDATE_DELAYED")

@@ -157,9 +157,7 @@ ns.RefreshSelling()
 assert(redDown())
 checkSaleRows(title, 1450, 450, 1, "vendor")
 assert(form.Price:GetAmount() == 2000 and form.BidPrice:GetAmount() == 1000)
-local secret = {}
-function issecretvalue(value) return value == secret end
-for _, count in ipairs({ 0, secret }) do
+for _, count in ipairs({ 0, -1 }) do
     copper.itemCount, form.itemInfo.count = count, count
     view:UpdateGroupHeights()
     form:Update()

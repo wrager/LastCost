@@ -1,5 +1,5 @@
 local addonName, ns = ...
-local view, form, titleArea, database
+local view, form, titleArea, database, watching
 local marked = setmetatable({}, { __mode = "k" })
 
 local function hook(owner, method, fn)
@@ -11,8 +11,7 @@ end
 local function product(info, count)
     if not info or not ns.ItemID(count) then return end
     local itemID = ns.ItemID(info.itemID)
-    local link = ns.MatchingLink(itemID, info.itemLink)
-    if link then return itemID, link end
+    if ns.MatchingLink(itemID, info.itemLink) then return itemID end
 end
 
 local function showPrice()
@@ -39,9 +38,9 @@ local function attachForm(frame)
     hook(form, "UnlockItem", showPrice)
 end
 
-local function mark(target, quote)
-    marked[target] = quote and true or nil
-    ns.ShowMarker(target, quote)
+local function mark(target, state)
+    marked[target] = state and true or nil
+    ns.ShowMarker(target, state)
 end
 
 local function showList()
@@ -49,9 +48,11 @@ local function showList()
     for _, group in ipairs(view.groups or {}) do
         for _, button in ipairs(group.buttons or {}) do
             local info = button.itemInfo
-            local quote
-            if info and info.auctionable then quote = ns.GetQuote(product(info, info.itemCount)) end
-            mark(button, quote)
+            local state
+            if info and info.auctionable and ns.ItemID(info.itemCount) and info.itemLink then
+                state = ns.GetQuote(info.itemID, info.itemLink)
+            end
+            mark(button, state)
         end
     end
 end
@@ -88,6 +89,8 @@ function ns.RefreshSelling(tab)
 end
 
 function ns.WatchSelling()
+    if watching then return end
+    watching = true
     local register = Auctionator.API.v1.RegisterForDBUpdate
     if register then register(addonName, ns.ScheduleRefresh) end
     if Auctionator.Constants and Auctionator.Constants.IsForever then

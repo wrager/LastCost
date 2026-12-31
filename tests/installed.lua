@@ -69,16 +69,16 @@ assert(ns.ReagentPrice(reagent) == 11000)
 
 ns.OpenMarket("Test")
 ns.SaveRecord(item, 15000, "craft", 123)
-local quote
+local quoteProfit, quotePrice
 Auctionator.API.v1.RegisterForDBUpdate(addonName, function()
-    quote = ns.GetQuote(item)
+    _, quoteProfit, quotePrice = ns.GetQuote(item)
 end)
 db:SetPrice(tostring(item), 14000)
 listener:ReceiveEvent("prices")
-assert(quote.price == 14000 and quote.profit == -1700)
+assert(quotePrice == 14000 and quoteProfit == -1700)
 db:SetPrice(tostring(item), 16000)
 listener:ReceiveEvent("complete")
-assert(quote.price == 16000 and quote.profit == 200)
+assert(quotePrice == 16000 and quoteProfit == 200)
 
 local bear = "item:8211::::::::14:1485::1:1:12722:1:28:5239:::::"
 local eagle = "item:8211::::::::14:1485::1:1:12718:1:28:5239:::::"
@@ -129,34 +129,9 @@ loadInstalled("Auctionator/Data_Forever/Suffixes.lua")
 db:SetPrice("8211", 900)
 db:SetPrice("gr:8211:7", 1200)
 
-local onItem, onEvent, pending
-function CreateFrame()
-    local events = {}
-    return {
-        SetScript = function(_, name, fn) assert(name == "OnEvent") onEvent = fn end,
-        RegisterEvent = function(_, name)
-            assert(type(name) == "string" and not events[name])
-            events[name] = true
-        end,
-        UnregisterEvent = function(_, name)
-            assert(type(name) == "string" and events[name])
-            events[name] = nil
-        end,
-        RegisterUnitEvent = function(self, name, unit)
-            assert(unit == "player")
-            self:RegisterEvent(name)
-        end,
-    }
-end
-C_Timer = { After = function(delay, fn) assert(delay == 0 and not pending) pending = fn end }
-local function tick()
-    local refresh = pending
-    pending = nil
-    if refresh then refresh() end
-end
+local onItem
 TooltipDataProcessor = { AddTooltipPostCall = function(_, callback) onItem = callback end }
 function IsShiftKeyDown() return true end
-function GetMoneyString(amount) return tostring(amount) end
 NUM_TOTAL_EQUIPPED_BAG_SLOTS = 0
 C_Container = {
     GetContainerNumSlots = function() return 2 end,
@@ -165,43 +140,31 @@ C_Container = {
         return { itemID = 8211, stackCount = 1, hyperlink = slot == 1 and bear or eagle }
     end,
 }
-local tip = { values = {} }
-function tip:IsForbidden() return false end
-function tip:IsShown() return self.shown end
-function tip:HookScript(event) assert(event == "OnTooltipCleared") end
-function tip:NumLines() return #self.values end
-function tip:AddDoubleLine(_, value)
-    local right = createRegion()
-    right:SetText(value)
-    table.insert(self.values, right)
-end
-function tip:GetLeftLine() return createRegion() end
-function tip:GetRightLine(index) return self.values[index] end
-function tip:Show() self.shown = true end
+local tip = createTooltip({ id = 8211, hyperlink = bear })
 local function login()
     loadEvents(addonName, ns)
-    onEvent(nil, "PLAYER_LOGIN")
-    onEvent(nil, "PLAYER_ENTERING_WORLD")
-    tick()
+    assert(fireAddonEvent("PLAYER_LOGIN"))
+    assert(fireAddonEvent("PLAYER_ENTERING_WORLD"))
+    tickTimers()
 end
 login()
 ns.SaveRecord(8211, 1000)
-assert(ns.GetQuote(8211, bear).profit == -145)
+assert(select(2, ns.GetQuote(8211, bear)) == -145)
 loaded = true
-assert(ns.GetQuote(8211, bear).profit == -145, "The vest loaded before Auctionator's suffixes")
-onItem(tip, { id = 8211, hyperlink = bear })
-assert(tip.values[2].text == ns.FormatProfitText(-145, 1000, "-", tostring))
+assert(select(2, ns.GetQuote(8211, bear)) == -145, "The vest loaded before Auctionator's suffixes")
+onItem(tip, tip.data)
+assert(tip:GetRightLine(2).text == ns.FormatProfitText(-145, 1000, "-", function(v) return GetMoneyString(v, true) end))
 sample.loaded = true
-onEvent(nil, "ITEM_DATA_LOAD_RESULT", 10259, true)
+assert(fireAddonEvent("ITEM_DATA_LOAD_RESULT", 10259, true))
 for _, callback in ipairs(sample.callbacks) do callback() end
-tick()
-assert(ns.GetQuote(8211, bear).profit == 140)
-assert(ns.GetQuote(8211, eagle).profit == -145)
-local expected = ns.FormatProfitText(140, 1000, "+", tostring)
-assert(tip.values[2].text == expected, "Stale profit after suffixes loaded: " .. tip.values[2].text)
-assert(#tip.values == 2 and tip.values[1].text == "1000", "Shift counted a vest with a different suffix")
+tickTimers()
+assert(select(2, ns.GetQuote(8211, bear)) == 140)
+assert(select(2, ns.GetQuote(8211, eagle)) == -145)
+local expected = ns.FormatProfitText(140, 1000, "+", function(v) return GetMoneyString(v, true) end)
+assert(tip:GetRightLine(2).text == expected, "Stale profit after suffixes loaded: " .. tip:GetRightLine(2).text)
+assert(tip:NumLines() == 2 and tip:GetRightLine(1).text == "<1000>", "Shift counted a vest with a different suffix")
 login()
-local uncolored = setmetatable({ values = {} }, { __index = tip })
-onItem(uncolored, { hyperlink = "|H" .. bear .. "|h[" .. names[bear] .. "]|h" })
-assert(uncolored.values[2].text == expected, "Shift lost the variant price for an uncolored link")
-assert(#uncolored.values == 2)
+local uncolored = createTooltip({ hyperlink = "|H" .. bear .. "|h[" .. names[bear] .. "]|h" })
+onItem(uncolored, uncolored.data)
+assert(uncolored:GetRightLine(2).text == expected, "Shift lost the variant price for an uncolored link")
+assert(uncolored:NumLines() == 2)

@@ -25,13 +25,11 @@ function ns.SaleResult(price, cost, quantity)
     return profit, profit > 0 and "+" or profit < 0 and "-" or "="
 end
 
-function ns.QuoteAt(cost, buyout)
-    if not buyout then return end
-    local profit, mark = ns.SaleResult(buyout, cost, 1)
-    return { price = buyout, profit = profit, mark = mark }
-end
-
 function ns.GetQuote(itemID, itemLink)
     local record = ns.GetRecord(itemID)
-    if record then return ns.QuoteAt(record.cost, ns.AuctionPrice(itemID, itemLink)) end
+    if not record then return end
+    local buyout = ns.AuctionPrice(itemID, itemLink)
+    if not buyout then return end
+    local profit, mark = ns.SaleResult(buyout, record.cost, 1)
+    return mark, profit, buyout
 end

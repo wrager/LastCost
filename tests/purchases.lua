@@ -8,11 +8,7 @@ function GetCurrentRegion() return 3 end
 function UnitFactionGroup() return "Alliance" end
 function GetNormalizedRealmName() return "Alpha" end
 
-local addonRefresh, refreshes, blizzardRefreshes, tooltipAttachments = nil, 0, 0, 0
-C_Timer = { After = function(delay, fn)
-    assert(delay == 0 and not addonRefresh)
-    addonRefresh = fn
-end }
+local refreshes, blizzardRefreshes, tooltipAttachments = 0, 0, 0
 function ns.RefreshTooltips() refreshes = refreshes + 1 end
 function ns.AttachTooltips() tooltipAttachments = tooltipAttachments + 1 end
 AuctionHouseFrame = {}
@@ -21,11 +17,7 @@ function ns.RefreshBlizzard() blizzardRefreshes = blizzardRefreshes + 1 end
 local function fire(event, ...)
     local before = refreshes
     assert(fireAddonEvent(event, ...), event)
-    if addonRefresh then
-        local fn = addonRefresh
-        addonRefresh = nil
-        fn()
-    end
+    tickTimers()
     return refreshes > before
 end
 
@@ -98,7 +90,7 @@ C_TradeSkillUI = {
         } }
     end,
 }
-local choices = { { itemID = chosenReagent, dataSlotIndex = 1, quantity = 1 } }
+local choices = { { reagent = { itemID = chosenReagent }, dataSlotIndex = 1, quantity = 1 } }
 local function startCraft(guid)
     fire("TRADE_SKILL_CRAFT_BEGIN", recipe)
     fire("UNIT_SPELLCAST_START", "player", guid, recipe)
@@ -140,7 +132,7 @@ assert(not ns.GetRecord(item))
 bagStack(4, 1, item, 3)
 fire("BAG_UPDATE_DELAYED")
 local vendorRecord = record(item, 90, "vendor")
-assert(ns.QuoteAt(vendorRecord.cost, 100).profit == 5 and not ns.GetQuote(item))
+assert(ns.SaleResult(100, vendorRecord.cost, 1) == 5 and not ns.GetQuote(item))
 
 BuyMerchantItem(2)
 fireAddonEvent("MERCHANT_CLOSED")

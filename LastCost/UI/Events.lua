@@ -1,13 +1,13 @@
 local _, ns = ...
 local frame = CreateFrame("Frame")
-local queued, loggedIn, inWorld, active, watchingAuctionator
+local queued, loggedIn, inWorld, active
 local auctionOpen = false
 
 local function refresh()
     queued = nil
     ns.RefreshTooltips()
     if not auctionOpen then return end
-    if watchingAuctionator then ns.RefreshSelling() end
+    if ns.HasAuctionator() then ns.RefreshSelling() end
     ns.RefreshBlizzard()
 end
 
@@ -27,10 +27,7 @@ local function connect()
         ns.AttachAuctionPurchases()
         ns.AttachTooltips()
     end
-    if not watchingAuctionator and ns.HasAuctionator() then
-        watchingAuctionator = true
-        ns.WatchSelling()
-    end
+    if ns.HasAuctionator() then ns.WatchSelling() end
     if not inWorld then return end
     ns.OpenMarket(ns.MarketKey())
     ns.ScheduleRefresh()
@@ -78,7 +75,7 @@ function events.MODIFIER_STATE_CHANGED(key)
 end
 
 function events.ITEM_DATA_LOAD_RESULT(itemID, success)
-    if ns.Readable(success) and ns.GetRecord(ns.ItemID(itemID)) then ns.ScheduleRefresh() end
+    if ns.Readable(success) and ns.GetRecord(ns.ItemID(ns.Readable(itemID))) then ns.ScheduleRefresh() end
 end
 
 function events.AUCTION_HOUSE_SHOW()

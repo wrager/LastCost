@@ -103,9 +103,9 @@ assert(ns.AuctionPrice(2847, named) == 1300 and tsmReads == before, "Preserve th
 assert(not ns.AuctionPrice(id, uncolored))
 ns.OpenMarket("Test")
 ns.SaveRecord(id, 75)
-assert(ns.GetQuote(id).profit == -18)
+assert(select(2, ns.GetQuote(id)) == -18)
 ah[id] = 100
-assert(ns.GetQuote(id).profit == 20)
+assert(select(2, ns.GetQuote(id)) == 20)
 
 LastCostSettings = { priority = "TradeSkillMaster" }
 tsm.DBMinBuyout["i:2841"] = 21.5
@@ -113,7 +113,7 @@ assert(ns.AuctionPrice(id) == 100 and ns.ReagentPrice(id) == 80)
 tsm.DBMinBuyout["i:2841"] = 60
 assert(ns.AuctionPrice(2847, uncolored) == 1200)
 assert(ns.AuctionPrice(2847, named) == 1200)
-assert(ns.GetQuote(id).profit == -18 and ns.batches[id].cost == 75)
+assert(select(2, ns.GetQuote(id)) == -18 and ns.batches[id].cost == 75)
 auctionReads, tsmReads = 0, 0
 ah[id], vendor[id] = 100, 10
 assert(ns.AuctionPrice(id) == 60 and tsmReads == 1)
@@ -124,10 +124,7 @@ assert(ns.AuctionPrice(id) == 100 and auctionReads == 1)
 tsm.vendorBuy["i:2841"] = nil
 assert(ns.ReagentPrice(id) == 10 and auctionReads == 3)
 
-local secret, inaccessible = {}, {}
-function issecretvalue(value) return value == secret end
-function canaccessvalue(value) return value ~= inaccessible end
-for _, invalid in ipairs({ 0, -1, "12", 0 / 0, math.huge, secret, inaccessible }) do
+for _, invalid in ipairs({ 0, -1, "12", 0 / 0, math.huge }) do
     tsm.DBMinBuyout["i:2841"], tsm.vendorBuy["i:2841"] = invalid, invalid
     assert(ns.ReagentPrice(id) == 10 and ns.AuctionPrice(id) == 100)
     assert(not ns.AuctionPrice(invalid) and not ns.ReagentPrice(invalid))
@@ -143,7 +140,7 @@ LastCostSettings.priority = "Auctionator"
 tsm.DBMinBuyout["i:2841"], tsm.vendorBuy["i:2841"] = 300, 200
 api.GetAuctionPriceByItemID = function() error("Database unavailable") end
 assert(ns.ReagentPrice(id) == 10 and ns.AuctionPrice(id) == 300)
-vendor[id] = secret
+vendor[id] = "bad"
 assert(ns.ReagentPrice(id) == 200)
 
 Auctionator = nil

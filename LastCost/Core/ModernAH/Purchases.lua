@@ -59,7 +59,7 @@ end
 local function auctionBuyout(info, searchItemID)
     if type(info) ~= "table" then return end
     local key = type(info.itemKey) == "table" and info.itemKey
-    local itemID = ns.ItemID(key and key.itemID) or ns.ItemID(info.itemID) or ns.LinkItemID(info.itemLink) or searchItemID
+    local itemID = ns.ItemID(key and key.itemID) or ns.LinkItemID(info.itemLink) or searchItemID
     local buyout = ns.WholeCopper(info.buyoutAmount)
     if itemID and buyout then return itemID, buyout end
 end
@@ -93,7 +93,7 @@ local function placeBid(auctionID, bidAmount)
     auctionID, bidAmount = ns.WholeCopper(auctionID), ns.WholeCopper(bidAmount)
     if not auctionID or not bidAmount then return end
     local itemID, buyout = auctionItems[auctionID], auctionBuyouts[auctionID]
-    if not buyout and C_AuctionHouse.GetAuctionInfoByID then
+    if not buyout then
         itemID, buyout = auctionBuyout(C_AuctionHouse.GetAuctionInfoByID(auctionID))
     end
     if not buyout or bidAmount < buyout then return end
