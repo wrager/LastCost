@@ -10,7 +10,7 @@ LastCost remembers what each item last cost you to craft or buy in WoW Forever 1
 
 Works standalone for gold-only vendor purchases, auction buyouts, item tooltips, and Blizzard's Sell tab.
 
-With Auctionator or TradeSkillMaster (with AuctionDB data), it also records crafting costs, shows market profit while holding Shift on a tooltip, and marks bag items in Auctionator Selling with green up arrows (profit), red down arrows (loss), or `=` (break-even) using current market prices. Auction listings and TradeSkillMaster's custom window stay untouched; switch to WoW UI when posting from TradeSkillMaster to see the sale form estimate.
+With Auctionator or TradeSkillMaster, it also records crafting costs, shows market profit while holding Shift on a tooltip, and marks bag items in Auctionator Selling with green up arrows for profit, red down arrows for loss, or `=` at break-even using current market prices. TradeSkillMaster needs AuctionDB price data, and its custom window stays untouched alongside auction listings - switch to WoW UI when posting from TradeSkillMaster to see the sale form estimate.
 
 If both pricing addons are enabled, Options > AddOns > LastCost sets which one is checked first before falling back to the other.
 
