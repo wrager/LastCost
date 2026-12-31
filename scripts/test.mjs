@@ -48,12 +48,6 @@ const auctionatorFiles = [
   "Auctionator/Source_ModernAH/Utilities/IsEquipment.lua",
   "Auctionator/Source/Groups/BagCache.lua",
   "Auctionator/Source/Groups/Utilities.lua",
-  "Auctionator/Source/Utilities/EventBusMixin.lua",
-  "Auctionator/Source/Cancelling/Events.lua",
-  "Auctionator/Source/Components/ResultsListing/Mixins/AuctionatorResultsRow.lua",
-  "Auctionator/Source_ModernAH/Tabs/ResultsListing/Mixins/CancellingListResultsRow.lua",
-  "Auctionator/Source_ModernAH/Utilities/ItemKeyString.lua",
-  "Auctionator/Source_ModernAH/Tabs/Cancelling/Mixins/UndercutScan.lua",
   "Auctionator/Source_ModernAH/API/v1/RegisterForDBUpdate.lua",
 ];
 
@@ -237,7 +231,7 @@ async function run(suite, locale) {
         if (isolated && !file.startsWith("Core/")) continue;
         await chunk(file, read(join(addon, file)), true);
       }
-      if (["blizzard", "selling", "cancelling", "purchases"].includes(suite)) {
+      if (["blizzard", "selling", "purchases"].includes(suite)) {
         await lua.doString(`
           local events, onEvent = {}
           function CreateFrame(kind)
@@ -273,18 +267,18 @@ async function run(suite, locale) {
         await lua.doString('loadEvents = compileAddon(eventSource, "@UI/Events.lua")');
       }
     }
-    if (["selling", "cancelling", "blizzard", "installed"].includes(suite)) {
+    if (["selling", "blizzard", "installed"].includes(suite)) {
       const fixture = join("tests", "fixtures", "widgets.lua");
       await chunk(fixture, read(fixture));
     }
-    if (["selling", "cancelling"].includes(suite)) {
+    if (suite === "selling") {
       const fixture = join("tests", "fixtures", "selling.lua");
       await chunk(fixture, read(fixture));
     }
     const test = join("tests", suite + ".lua");
     await chunk(test, read(test));
     if (suite === "installed") {
-      for (const name of ["selling", "auctionator-selling", "auctionator-cancelling"]) {
+      for (const name of ["selling", "auctionator-selling"]) {
         const file = join("tests", "fixtures", name + ".lua");
         await chunk(file, read(file));
       }

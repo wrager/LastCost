@@ -4,7 +4,7 @@ Target environment: WoW Forever 1.60.1.71542 (`Interface: 16001`), Auctionator 3
 
 ## In-game checks (player only)
 
-**Do not press Enter in a sale form, post an auction or click a cancellation row while testing.**
+**Do not press Enter in a sale form or post an auction while testing.**
 
 - [ ] **Install and settings**
   - Copy `LastCost` into `_forever_\Interface\AddOns` and restart WoW. Confirm the silver-coin paperclip icon, localized description and shared `Auctions` category next to Auctionator.
@@ -23,10 +23,9 @@ Target environment: WoW Forever 1.60.1.71542 (`Interface: 16001`), Auctionator 3
   - Hold and release **Shift** without moving the mouse: verify row 1 keeps the name and age without shifting, grouped cost and colored `amount (percent%)` profit rows appear for unit, hovered stack (`Stack xN`) and bag total (`In bags xN`), a single stack in bags collapses to `In bags xN` while split stacks and mail/bank stacks show both rows, and equipped items stay excluded.
   - Compare two matching and one differing stat-variant vest after item data loads.
   - Test **Shift** over mail/addon extra lines, a profession recipe spell with an embedded output item and a recipe scroll item with a nested output item: no missing, swapped or duplicated rows, and no shrunk text on the next hovered tooltip.
-- [ ] **Sale headers, Cancelling and long locales**
-  - Verify unified `LastCost:` source labels (lowercase after `LastCost: `, with capitalized nouns in `deDE`), unit cost and colored total profit `amount (percent%)` (`+7s 4c (+20.3%)` in `esMX` vs `+7s 4c (+20,3%)` in `esES` for 14 Bronze Bars at 2s 48c -> 3s 14c; empty or zero inputs hide profit; neutral AH shows the 5% estimate without posting) across gear and commodities (`1`, `2`, `20+` and **Max**) in **Blizzard Sell** and **Auctionator Selling**. Confirm buyout edits leave **Selling** bag markers unchanged.
+- [ ] **Sale headers and long locales**
+  - Verify unified `LastCost:` source labels (lowercase after `LastCost: `, with capitalized nouns in `deDE`), unit cost and colored total profit `amount (percent%)` (`+7s 4c (+20.3%)` in `esMX` vs `+7s 4c (+20,3%)` in `esES` for 14 Bronze Bars at 2s 48c -> 3s 14c; empty or zero inputs hide profit; neutral AH shows the 5% estimate without posting) across gear and commodities (`1`, `2`, `20+` and **Max**) in **Blizzard Sell** and **Auctionator Selling**. Confirm buyout edits leave **Selling** bag markers unchanged and auction listings (**Cancelling** and public price lists) stay unmarked.
   - Check `ruRU`, `deDE`, `frFR`, `esES`, `koKR` and `zhCN` with large gold amounts (`10,000g+`) and `1000+` stacks so coupled `12pt` columns stay clear of **Available** in Blizzard **Sell** and raised `10pt` columns keep clean spacing beside **Refresh** and above **Deposit** in Auctionator **Selling**.
-  - With TSM preferred, run an undercut scan in **Auctionator Cancelling**: checked rows use the scanned minimum or hide when no buyout exists; scrolling, sorting, tab switches and reopening clear stale markers; public listings stay unmarked.
 - [x] **Screenshots:** recapture and crop `docs/images/tooltip.png`, `docs/images/tooltip-shift.png` (on an item with a live market price so the profit row is visible), `docs/images/blizzard-sell.png` and `docs/images/auctionator-selling.png` in `enUS`, then verify them in [README.md](../../README.md).
 
 Smoke check recorded on 2026-12-30 on WoW Forever 1.60.1.71542 (`Interface: 16001`) with Auctionator 361 in `enUS` (commits `fe53800` and `4171451`): verified craft cost display, compact and **Shift** item tooltips with live market profit, **Blizzard Sell** and **Auctionator Selling** headers and bag markers, and all four `README.md` screenshots. The full manual checklist above remains open as an ongoing reference and does not block `v0.1.1`.

@@ -39,9 +39,9 @@ local function attachForm(frame)
     hook(form, "UnlockItem", showPrice)
 end
 
-local function mark(target, quote, inRow)
+local function mark(target, quote)
     marked[target] = quote and true or nil
-    ns.ShowMarker(target, quote, inRow)
+    ns.ShowMarker(target, quote)
 end
 
 local function showList()
@@ -56,36 +56,7 @@ local function showList()
     end
 end
 
-local cancelling
-local scanPrices = {}
-local scanListener = {}
-
-local function auctionQuote(data)
-    if not data or data.cancelled then return end
-    local id = data.itemKey and ns.ItemID(data.itemKey.itemID)
-    if not id then return end
-    local scanned = scanPrices[data.id]
-    if scanned ~= nil then
-        local record = ns.GetRecord(id)
-        return record and ns.QuoteAt(record.cost, scanned)
-    end
-    local link = ns.MatchingLink(id, data.itemLink)
-    if data.itemLink and not link then return end
-    return ns.GetQuote(id, link)
-end
-
-local function showAuction(row)
-    mark(row, auctionQuote(row.rowData), true)
-end
-
-local function showAuctions()
-    if cancelling and cancelling:IsVisible() then
-        cancelling.ScrollArea.ScrollBox:ForEachFrame(showAuction)
-    end
-end
-
 function ns.CloseSelling()
-    scanPrices = {}
     ns.ShowSale(titleArea, nil)
     for target in pairs(marked) do
         ns.ShowMarker(target, nil)
@@ -93,44 +64,16 @@ function ns.CloseSelling()
     end
 end
 
-function scanListener:ReceiveEvent(event, auctionID, _, minimum)
-    if event == Auctionator.Cancelling.Events.UndercutScanStart then
-        scanPrices = {}
-    else
-        auctionID = ns.WholeCopper(auctionID)
-        if not auctionID then return end
-        -- A scanned listing without a buyout must not reuse a stale database price.
-        scanPrices[auctionID] = ns.WholeCopper(minimum) or false
-    end
-    showAuctions()
-end
-
-local function attachCancelling(frame)
-    local listing = frame and frame.ResultsListing
-    if not listing or listing == cancelling then return end
-    local box = listing.ScrollArea and listing.ScrollArea.ScrollBox
-    if not box or not box.ForEachFrame then return end
-    if not cancelling then
-        local events = Auctionator.Cancelling.Events
-        Auctionator.EventBus:Register(scanListener, { events.UndercutScanStart, events.UndercutStatus })
-    end
-    cancelling = listing
-    hook(listing, "UpdateTable", showAuctions)
-    box:RegisterCallback(ScrollBoxListMixin.Event.OnDataRangeChanged, showAuctions, scanListener)
-end
-
 local function priceChanged()
-    if view and view:IsVisible() or cancelling and cancelling:IsVisible() then
+    if view and view:IsVisible() then
         ns.ScheduleRefresh()
     end
 end
 
 function ns.RefreshSelling(tab)
-    attachCancelling(AuctionatorCancellingFrame)
-    showAuctions()
     tab = tab or AuctionatorSellingFrame
     local listing = tab and tab.BagListing
-    if (cancelling or listing) and Auctionator.Database and database ~= Auctionator.Database then
+    if listing and Auctionator.Database and database ~= Auctionator.Database then
         database = Auctionator.Database
         hook(database, "SetPrice", priceChanged)
     end
@@ -154,6 +97,5 @@ function ns.WatchSelling()
         end
     end
     hook(AuctionatorSellingTabMixin, "OnLoad", ns.RefreshSelling)
-    hook(AuctionatorCancellingFrameMixin, "OnLoad", attachCancelling)
     ns.RefreshSelling()
 end

@@ -8,6 +8,6 @@ Completed milestones live in Git history. The full manual checklist in [CHECKS.m
 
 ## Optional full in-game verification
 
-- [ ] Walk through the remaining manual [in-game player checks in CHECKS.md](CHECKS.md#in-game-checks-player-only) on WoW Forever 1.60.1 (`Interface: 16001`, Auctionator 361 and TradeSkillMaster 4.15.15) when convenient: standalone vendor/auction purchases and Blizzard **Sell** math, pricing priority and unpriced-craft record retention, nested recipe tooltips and gear variants, long-locale sale headers, **Cancelling** undercut scan updates and confirmation that TradeSkillMaster's custom window has no LastCost panel or bag markers.
+- [ ] Walk through the remaining manual [in-game player checks in CHECKS.md](CHECKS.md#in-game-checks-player-only) on WoW Forever 1.60.1 (`Interface: 16001`, Auctionator 361 and TradeSkillMaster 4.15.15) when convenient: standalone vendor/auction purchases and Blizzard **Sell** math, pricing priority and unpriced-craft record retention, nested recipe tooltips and gear variants, long-locale sale headers and confirmation that TradeSkillMaster's custom window has no LastCost panel or bag markers.
 
 🤖 Generated with Gemini 4 Carbon (High)

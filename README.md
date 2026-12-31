@@ -7,7 +7,7 @@ LastCost remembers what each item last cost you to craft or buy on your market i
 Copy the `LastCost` folder into `_forever_\Interface\AddOns` and restart WoW.
 
 - **Standalone:** records gold-only vendor purchases and instant auction buyouts, shows saved costs in item tooltips and calculates profit for your entered buyout on Blizzard's **Sell** tab.
-- **With Auctionator or TradeSkillMaster:** also records crafting costs, estimates market profit while holding **Shift** on an item tooltip and marks profitable items in **Auctionator** **Selling** and **Cancelling**. When posting from TradeSkillMaster, switch to **WoW UI** to see the sale form estimate.
+- **With Auctionator or TradeSkillMaster:** also records crafting costs, estimates market profit while holding **Shift** on an item tooltip and marks profitable items in **Auctionator** **Selling**. When posting from TradeSkillMaster, switch to **WoW UI** to see the sale form estimate.
 
 Under **Options > AddOns > LastCost**, **Preferred price source** chooses whether **Auctionator** (default) or **TradeSkillMaster** is checked first. If the preferred addon has no price for an item or reagent, LastCost checks the other one without altering saved costs. TradeSkillMaster requires AuctionDB data for auction prices. Hover over the dropdown to check price source status.
 
@@ -21,7 +21,7 @@ Item tooltips show `LastCost: crafted`, `LastCost: vendor` or `LastCost: auction
 
 ![Auctionator Selling tab](docs/images/auctionator-selling.png)
 
-**Blizzard Sell** and **Auctionator Selling** show the `LastCost:` source label with saved unit cost and colored total profit with return `%` for your entered buyout and quantity. Bag items in **Auctionator Selling** use current market prices regardless of edits in the buyout box, and checked auctions in **Auctionator Cancelling** update from undercut scans until the next scan or closing the auction house. Public listings stay unmarked.
+**Blizzard Sell** and **Auctionator Selling** show the `LastCost:` source label with saved unit cost and colored total profit with return `%` for your entered buyout and quantity. Bag items in **Auctionator Selling** use current market prices regardless of edits in the buyout box. Auction listings stay unmarked.
 
 ## Cost and profit rules
 
