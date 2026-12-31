@@ -131,15 +131,8 @@ db:SetPrice("gr:8211:7", 1200)
 
 local onItem
 TooltipDataProcessor = { AddTooltipPostCall = function(_, callback) onItem = callback end }
-function IsShiftKeyDown() return true end
-NUM_TOTAL_EQUIPPED_BAG_SLOTS = 0
-C_Container = {
-    GetContainerNumSlots = function() return 2 end,
-    GetContainerItemID = function() return 8211 end,
-    GetContainerItemInfo = function(_, slot)
-        return { itemID = 8211, stackCount = 1, hyperlink = slot == 1 and bear or eagle }
-    end,
-}
+local shifted = false
+function IsShiftKeyDown() return shifted end
 local tip = createTooltip({ id = 8211, hyperlink = bear })
 local function login()
     loadEvents(addonName, ns)
@@ -153,18 +146,25 @@ assert(select(2, ns.GetQuote(8211, bear)) == -145)
 loaded = true
 assert(select(2, ns.GetQuote(8211, bear)) == -145, "The vest loaded before Auctionator's suffixes")
 onItem(tip, tip.data)
-assert(tip:GetRightLine(2).text == ns.FormatProfitText(-145, 1000, "-", function(v) return GetMoneyString(v, true) end))
+assert(tip:GetLeftLine(1).text == "LastCost" and tip:GetLeftLine(2).text == ns.Text.tooltipProfit)
+assert(tip:GetRightLine(2).text == ns.FormatProfitAmount(-145, "-", function(v) return GetMoneyString(v, true) end))
 sample.loaded = true
 assert(fireAddonEvent("ITEM_DATA_LOAD_RESULT", 10259, true))
 for _, callback in ipairs(sample.callbacks) do callback() end
 tickTimers()
 assert(select(2, ns.GetQuote(8211, bear)) == 140)
 assert(select(2, ns.GetQuote(8211, eagle)) == -145)
-local expected = ns.FormatProfitText(140, 1000, "+", function(v) return GetMoneyString(v, true) end)
+local expected = ns.FormatProfitAmount(140, "+", function(v) return GetMoneyString(v, true) end)
+local expectedCost = "|cff9e9e9e" .. ns.Text.tooltipCraft .. " |r<1000>"
 assert(tip:GetRightLine(2).text == expected, "Stale profit after suffixes loaded: " .. tip:GetRightLine(2).text)
-assert(tip:NumLines() == 2 and tip:GetRightLine(1).text == "<1000>", "Shift counted a vest with a different suffix")
+assert(tip:NumLines() == 2 and tip:GetRightLine(1).text == expectedCost)
+shifted = true
+ns.RefreshTooltips()
+assert(tip:GetLeftLine(1).text == "LastCost|cff88aaff x1|r"
+    and tip:GetLeftLine(2).text == ns.Text.tooltipProfit .. "|cff88aaff x1|r")
+assert(tip:GetRightLine(1).text == expectedCost and tip:GetRightLine(2).text == expected)
 login()
 local uncolored = createTooltip({ hyperlink = "|H" .. bear .. "|h[" .. names[bear] .. "]|h" })
 onItem(uncolored, uncolored.data)
-assert(uncolored:GetRightLine(2).text == expected, "Shift lost the variant price for an uncolored link")
+assert(uncolored:GetRightLine(2).text == expected, "Tooltip lost the variant price for an uncolored link")
 assert(uncolored:NumLines() == 2)

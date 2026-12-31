@@ -13,6 +13,11 @@ function ns.FormatProfit(amount, moneyText)
     return sign .. moneyText(math.abs(amount))
 end
 
+function ns.FormatProfitAmount(amount, mark, moneyText)
+    local color = PROFIT_HEX[mark] or PROFIT_HEX["="]
+    return string.format("|cff%s%s|r", color, ns.FormatProfit(amount, moneyText))
+end
+
 function ns.FormatProfitText(amount, materials, mark, moneyText)
     local color = PROFIT_HEX[mark] or PROFIT_HEX["="]
     return string.format("|cff%s%s (%s)|r", color, ns.FormatProfit(amount, moneyText),

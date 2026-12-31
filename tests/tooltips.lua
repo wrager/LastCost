@@ -3,7 +3,7 @@ local money = GetMoneyString
 assert(addonName == "LastCost")
 
 local onItem
-Enum = { TooltipDataType = { Item = 0 } }
+Enum = { TooltipDataType = { Item = 0, Spell = 1 }, BagIndex = { Backpack = 0, Bank = -1 } }
 TooltipDataProcessor = {
     AddTooltipPostCall = function(kind, callback)
         assert(kind == Enum.TooltipDataType.Item and not onItem)
@@ -14,6 +14,7 @@ ns.AttachTooltips()
 ns.AttachTooltips()
 assert(onItem)
 
+local GRAY_CHANNEL = 0x9e / 255
 local now, shifted = 1800000000, false
 function time() return now end
 function IsShiftKeyDown() return shifted end
@@ -22,18 +23,16 @@ function GetClassColor(class)
     if class == "MAGE" then return 0.25, 0.78, 0.92 end
     if class == "UNKNOWN" then return 0.25, nil, 0.92 end
 end
-C_Container = { GetContainerNumSlots = function() return 0 end }
-Enum.BagIndex = { Backpack = 0 }
-NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
-local hidden, secretID = {}, 999
-issecretvalue = function(value) return value == hidden or value == secretID end
+C_Container = { GetContainerItemInfo = function() end }
+local hidden, secretID, secretWidth = {}, 999, -1
+issecretvalue = function(value) return value == hidden or value == secretID or value == secretWidth end
 ns.OpenMarket("Test")
 ns.SaveRecord(101, 100000, "craft", now, "Test Smith-Alpha", "MAGE")
 ns.SaveRecord(102, 20, "craft", now - 3 * 86400)
 local prices, reads = { [101] = 110000, [102] = 21 }, 0
 Auctionator = { API = { v1 = {
     GetAuctionPriceByItemID = function(caller, id)
-        assert(shifted and caller == addonName, "Only request the market price while Shift is held")
+        assert(caller == addonName)
         reads = reads + 1
         return prices[id]
     end,
@@ -44,14 +43,22 @@ local function checkColor(field, r, g, b)
     assert(color[1] == r and color[2] == g and color[3] == b, field.text)
 end
 
-local function checkRow(tip, row, label, value)
+local function checkRow(tip, row, label, value, lr, lg, lb)
     local left, right = tip:GetLeftLine(row), tip:GetRightLine(row)
     assert(left.shown and right.shown, tostring(row))
     assert(left.text == label, "Expected left '" .. label .. "', got '" .. tostring(left.text) .. "'")
     assert(right.text == value, "Expected right '" .. value .. "', got '" .. tostring(right.text) .. "'")
     assert(left.font == normalFont and right.font == normalFont and left.size == 12 and right.size == 12)
-    checkColor(left, 1, 0.82, 0)
+    checkColor(left, lr, lg, lb)
     checkColor(right, 1, 1, 1)
+end
+
+local function checkCostRow(tip, row, label, value)
+    checkRow(tip, row, label, value, 1, 0.82, 0)
+end
+
+local function checkProfitRow(tip, row, label, value)
+    checkRow(tip, row, label, value, GRAY_CHANNEL, GRAY_CHANNEL, GRAY_CHANNEL)
 end
 
 local function tooltip(data)
@@ -84,25 +91,37 @@ local function tooltip(data)
 end
 
 ns.InitSettings()
-local profitLabel = ns.Text.profit
+local profitLabel = ns.Text.tooltipProfit
 local mageTest = "|cff40c7ebTest|r"
 local whiteTest = "|cffffffffTest|r"
-local function badge(days)
-    return "|cff9e9e9e(" .. string.format(ns.Text.age, days) .. ")|r"
+local function countSuffix(count)
+    return "|cff88aaff x" .. count .. "|r"
 end
-local function header(source, meta)
-    local base = ns.SourceLabel(source)
-    return meta and (base .. " " .. meta) or base
+local function costLabel(count)
+    return count and ("LastCost" .. countSuffix(count)) or "LastCost"
+end
+local function profitHeader(count)
+    return count and (profitLabel .. countSuffix(count)) or profitLabel
 end
 local function amount(value)
     return "<" .. value .. ">"
 end
-local function profitText(value, materials)
-    local mark = value > 0 and "+" or value < 0 and "-" or "="
-    return ns.FormatProfitText(value, materials, mark, function(v) return money(v, true) end)
+local function costText(source, copper, days, player)
+    local head = ns.TooltipSource(source)
+    if days ~= nil then head = head .. " (" .. string.format(ns.Text.age, days) .. ")" end
+    if player then
+        return "|cff9e9e9e" .. head .. " |r" .. player .. " " .. amount(copper)
+    end
+    return "|cff9e9e9e" .. head .. " |r" .. amount(copper)
 end
-local function stackLabel(count) return ns.CountLabel(ns.Text.stack, count) end
-local function bagsLabel(count) return ns.CountLabel(ns.Text.bags, count) end
+local function profitText(value)
+    local mark = value > 0 and "+" or value < 0 and "-" or "="
+    return ns.FormatProfitAmount(value, mark, function(v) return money(v, true) end)
+end
+
+local unsaved = tooltip({ id = 103 })
+onItem(unsaved, unsaved.data)
+assert(unsaved:NumLines() == 0 and reads == 0, "Do not query prices without a saved record")
 
 local bag = tooltip({ id = 101 })
 bag:AddDoubleLine(hidden, hidden)
@@ -110,85 +129,79 @@ onItem(bag, bag.data)
 bag:AddDoubleLine("Seller", "Banker")
 onItem(bag, bag.data)
 local bagSpacer = bag:GetLeftLine(2)
-assert(bagSpacer.text == " " and bagSpacer.size == 6, "Expected a half-height spacer line before the cost")
-assert(bag:NumLines() == 4)
-checkRow(bag, 3, header("craft", mageTest .. " " .. badge(0)), amount(100000))
-assert(not bag:value(profitLabel) and reads == 0)
-assert(bag:GetLeftLine(4).text == "Seller")
+assert(bagSpacer.text == " " and bagSpacer.size == 6, "Expected a half-height spacer line before LastCost")
+assert(bag:NumLines() == 5 and bag:visible() == 5 and reads > 0)
+checkCostRow(bag, 3, "LastCost", costText("craft", 100000, 0, mageTest))
+checkProfitRow(bag, 4, profitLabel, profitText(4500))
+assert(bag:GetLeftLine(5).text == "Seller" and bag:value("Seller") == "Banker")
 now = now + 86399
 ns.RefreshTooltips()
-checkRow(bag, 3, header("craft", mageTest .. " " .. badge(0)), amount(100000))
+checkCostRow(bag, 3, "LastCost", costText("craft", 100000, 0, mageTest))
 now = now + 1
 ns.RefreshTooltips()
-checkRow(bag, 3, header("craft", mageTest .. " " .. badge(1)), amount(100000))
+checkCostRow(bag, 3, "LastCost", costText("craft", 100000, 1, mageTest))
 
 local link = tooltip({ hyperlink = "|Hitem:102:0|h[Item]|h" })
 link:AddDoubleLine("Unrelated line", "19c")
 link:AddDoubleLine("Mail", "Attachment")
 onItem(link, link.data)
 assert(link:GetLeftLine(3).text == " " and link:GetLeftLine(3).size == 6)
-assert(link:NumLines() == 4)
-checkRow(link, 4, header("craft", badge(4)), amount(20))
+assert(link:NumLines() == 5 and link:visible() == 5)
+checkCostRow(link, 4, "LastCost", costText("craft", 20, 4))
+checkProfitRow(link, 5, profitLabel, profitText(-1))
 
 local purchased = tooltip({ id = 104 })
 onItem(purchased, purchased.data)
 for _, record in ipairs({
-    { source = "vendor", player = "Test-Alpha", class = "MAGE", meta = mageTest },
-    { source = "auction", player = "Test Smith", class = "UNKNOWN", date = now, meta = whiteTest .. " " .. badge(0) },
-    { source = "vendor", player = "Test", date = "unknown", meta = whiteTest },
-    { source = "auction" },
+    { source = "vendor", player = "Test-Alpha", class = "MAGE", expected = costText("vendor", 50, nil, mageTest) },
+    { source = "auction", player = "Test Smith", class = "UNKNOWN", date = now,
+        expected = costText("auction", 50, 0, whiteTest) },
+    { source = "vendor", player = "Test", date = "unknown", expected = costText("vendor", 50, nil, whiteTest) },
+    { source = "auction", expected = costText("auction", 50) },
 }) do
     ns.SaveRecord(104, 50, record.source, record.date, record.player, record.class)
     ns.RefreshTooltips()
-    checkRow(purchased, 1, header(record.source, record.meta), amount(50))
+    assert(purchased:visible() == 1 and not purchased:value(profitLabel))
+    checkCostRow(purchased, 1, "LastCost", record.expected)
 end
-ns.SaveRecord(104, 50, "vendor", nil, "Test-Alpha", "MAGE")
+ns.batches[104] = nil
 
 shifted = true
 local comparison = tooltip({ id = 102 })
 onItem(comparison, comparison.data)
-assert(comparison:NumLines() == 2, "The expanded single-item tooltip should show cost and profit without an author row")
-checkRow(comparison, 1, header("craft", badge(4)), amount(20))
-checkRow(comparison, 2, profitLabel, profitText(-1, 20))
+assert(comparison:NumLines() == 2)
+checkCostRow(comparison, 1, costLabel(1), costText("craft", 20, 4))
+checkProfitRow(comparison, 2, profitHeader(1), profitText(-1))
 ns.RefreshTooltips()
 assert(bag:visible() == 5)
-checkRow(bag, 3, header("craft", mageTest .. " " .. badge(1)), amount(100000))
-checkRow(bag, 5, profitLabel, profitText(4500, 100000))
-assert(link:value(profitLabel) == profitText(-1, 20) and reads > 0)
-assert(purchased:visible() == 1 and not purchased:value(profitLabel))
-checkRow(purchased, 1, header("vendor", mageTest), amount(50))
-ns.batches[104] = nil
+checkCostRow(bag, 3, costLabel(1), costText("craft", 100000, 1, mageTest))
+checkProfitRow(bag, 4, profitHeader(1), profitText(4500))
+checkCostRow(link, 4, costLabel(1), costText("craft", 20, 4))
+checkProfitRow(link, 5, profitHeader(1), profitText(-1))
+assert(purchased:visible() == 0)
 
-ns.SaveRecord(101, 1450, "craft", now)
+ns.SaveRecord(101, 1450, "craft", now, "Alex", "UNKNOWN")
 ns.SaveRecord(102, 19, "craft", now)
 ns.RefreshTooltips()
-assert(bag:NumLines() == 5 and bag:value(header("craft", badge(0))) == amount(1450))
-checkRow(bag, 5, profitLabel, profitText(103050, 1450))
-ns.SaveRecord(101, 1450, "craft", now, "Smith", "UNKNOWN")
-ns.RefreshTooltips()
-checkRow(bag, 3, header("craft", "|cffffffffSmith|r " .. badge(0)), amount(1450))
+checkCostRow(bag, 3, costLabel(1), costText("craft", 1450, 0, "|cffffffffAlex|r"))
+checkProfitRow(bag, 4, profitHeader(1), profitText(103050))
 assert(bag:value("Seller") == "Banker" and bag:GetLeftLine(1).text == hidden)
 assert(link:value("Mail") == "Attachment" and link:value("Unrelated line") == "19c")
-assert(link:value(profitLabel) == profitText(0, 19))
-checkRow(comparison, 2, profitLabel, profitText(0, 19))
+checkProfitRow(comparison, 2, profitHeader(1), profitText(0))
 prices[102] = nil
 ns.RefreshTooltips()
-assert(comparison:visible() == 1 and not comparison:value(profitLabel))
+assert(comparison:visible() == 1 and not comparison:value(profitHeader(1)))
 prices[102] = 23
 ns.RefreshTooltips()
-checkRow(comparison, 2, profitLabel, profitText(2, 19))
+checkProfitRow(comparison, 2, profitHeader(1), profitText(2))
 
 shifted = false
 ns.RefreshTooltips()
-assert(bag:visible() == 4 and not bag:value(profitLabel))
-assert(bag:value("Seller") == "Banker" and bag:GetLeftLine(1).text == hidden)
-assert(comparison:visible() == 1 and link:visible() == 4)
-checkRow(bag, 3, header("craft", "|cffffffffSmith|r " .. badge(0)), amount(1450))
-shifted = true
-ns.RefreshTooltips()
-checkRow(comparison, 1, header("craft", badge(0)), amount(19))
-assert(comparison:visible() == 2 and bag:NumLines() == 5 and bag:visible() == 5)
-assert(link:NumLines() == 5 and comparison:NumLines() == 2)
+assert(bag:visible() == 5 and comparison:visible() == 2 and link:visible() == 5)
+checkCostRow(bag, 3, "LastCost", costText("craft", 1450, 0, "|cffffffffAlex|r"))
+checkProfitRow(bag, 4, profitLabel, profitText(103050))
+checkCostRow(comparison, 1, "LastCost", costText("craft", 19, 0))
+checkProfitRow(comparison, 2, profitLabel, profitText(2))
 
 ns.batches[101] = nil
 ns.RefreshTooltips()
@@ -196,15 +209,9 @@ assert(bag:visible() == 2 and bag:value("Seller") == "Banker")
 assert(not bagSpacer.shown and bagSpacer.size == 12, "Hiding the spacer must restore its default font size")
 ns.SaveRecord(101, 1, "craft", now + 60)
 ns.RefreshTooltips()
-assert(bag:NumLines() == 5 and bag:value(header("craft", badge(0))) == amount(1))
-assert(bagSpacer.shown and bagSpacer.text == " " and bagSpacer.size == 6)
-ns.SaveRecord(101, 1, "craft")
-ns.RefreshTooltips()
-assert(bag:visible() == 5)
-checkRow(bag, 5, profitLabel, profitText(104499, 1))
-ns.SaveRecord(101, 10000000)
-ns.RefreshTooltips()
-assert(bag:value(header("craft")) == amount(10000000))
+assert(bag:visible() == 5 and bagSpacer.shown and bagSpacer.text == " " and bagSpacer.size == 6)
+checkCostRow(bag, 3, "LastCost", costText("craft", 1, 0))
+checkProfitRow(bag, 4, profitLabel, profitText(104499))
 
 comparison.shown = false
 ns.batches[102] = nil
@@ -213,7 +220,7 @@ assert(link:visible() == 2 and link:value("Mail") == "Attachment")
 assert(not comparison.shown)
 ns.SaveRecord(102, 20, "craft", now)
 ns.RefreshTooltips()
-assert(link:NumLines() == 5 and link:value(header("craft", badge(0))) == amount(20))
+assert(link:visible() == 5 and link:value("LastCost") == costText("craft", 20, 0))
 
 local clearedSpacer = bagSpacer
 bag.hooks.OnTooltipCleared(bag)
@@ -235,18 +242,15 @@ ns.RefreshTooltips()
 skinned.hooks.OnTooltipCleared(skinned)
 assert(skinnedSpacer.size == 13 and skinnedSpacer.path == "Fonts\\Custom.ttf" and skinnedSpacer.flags == "OUTLINE",
     "Clearing a custom-skinned tooltip must restore the spacer line font")
-bag.lines = {}
-bag.data = { id = 103 }
-onItem(bag, bag.data)
-assert(bag:NumLines() == 0)
+
 ns.SaveRecord(103, 20, "craft", now)
 ns.RefreshTooltips()
-assert(bag:value(header("craft", badge(0))) == amount(20))
+assert(unsaved:value("LastCost") == costText("craft", 20, 0))
 ns.SaveRecord(secretID, 20, "craft", now)
 bag:replace({ id = secretID, hyperlink = hidden })
 assert(bag:NumLines() == 0)
 bag:replace({ id = 102 })
-assert(bag:value(header("craft", badge(0))) == amount(20))
+assert(bag:value("LastCost") == costText("craft", 20, 0))
 bag.data = nil
 ns.RefreshTooltips()
 assert(bag:visible() == 0, "Missing primary data must hide the previous item")
@@ -262,26 +266,17 @@ assert(forbidden:NumLines() == 0)
 local contents = {
     [-1] = { { itemID = 2841, stackCount = 30 } },
     [0] = { { itemID = 2841, stackCount = 14 }, { itemID = 2840, stackCount = 20 } },
-    [5] = { { itemID = 2841, stackCount = 14 } },
     [6] = { { itemID = 2841, stackCount = 50 } },
 }
 C_Container = {
-    GetContainerNumSlots = function(index)
-        assert(shifted and index >= 0 and index <= 6)
-        return contents[index] and #contents[index] or 0
-    end,
-    GetContainerItemID = function(index, slot)
-        assert(index >= 0 and index <= 5, "Bag total must exclude bank bags")
-        return contents[index][slot].itemID
-    end,
     GetContainerItemInfo = function(index, slot)
-        assert(shifted)
         return contents[index] and contents[index][slot]
     end,
 }
 
-ns.SaveRecord(2841, 248, "craft", now)
+ns.SaveRecord(2841, 248, "craft", now, "Opus", "MAGE")
 prices[2841] = 314
+local opus = "|cff40c7ebOpus|r"
 local bars = tooltip({ id = 2841 })
 local source = { getterName = "GetBagItem", getterArgs = { 0, 1 } }
 function bars:GetProcessingTooltipInfo() return self.processing end
@@ -291,48 +286,40 @@ local function update()
     return bars:visible()
 end
 
-local barHeader = header("craft", badge(0))
 bars.processing = source
 onItem(bars, bars.data)
 bars.processing = nil
-assert(bars:visible() == 6)
-checkRow(bars, 1, barHeader, amount(248))
-checkRow(bars, 2, stackLabel(14), amount(3472))
-checkRow(bars, 3, bagsLabel(28), amount(6944))
-checkRow(bars, 4, profitLabel, profitText(50, 248))
-checkRow(bars, 5, stackLabel(14), profitText(704, 3472))
-checkRow(bars, 6, bagsLabel(28), profitText(1408, 6944))
-assert(update() == 6 and bars:NumLines() == 6)
+assert(bars:visible() == 2)
+checkCostRow(bars, 1, "LastCost", costText("craft", 248, 0, opus))
+checkProfitRow(bars, 2, profitLabel, profitText(50))
+
+shifted = true
+assert(update() == 2 and bars:NumLines() == 2)
+checkCostRow(bars, 1, costLabel(14), costText("craft", 3472, 0, opus))
+checkProfitRow(bars, 2, profitHeader(14), profitText(704))
 
 bars.data.hyperlink = "|cnIQ1:|Hitem:2841|h[Bronze Bar]|h|r"
 contents[0][1].hyperlink = "|cffffffff|Hitem:2841|h[Bronze Bar]|h|r"
-assert(update() == 6, "Link colors must not drop the hovered stack or bag total")
-checkRow(bars, 2, stackLabel(14), amount(3472))
-checkRow(bars, 3, bagsLabel(28), amount(6944))
+assert(update() == 2, "Link colors must not drop the hovered stack")
+checkCostRow(bars, 1, costLabel(14), costText("craft", 3472, 0, opus))
 contents[0][1].hyperlink = "item:2841::::::::::::1"
-assert(update() == 2 and bars:value(barHeader) == amount(248) and bars:value(profitLabel) == profitText(50, 248))
+assert(update() == 2)
+checkCostRow(bars, 1, costLabel(1), costText("craft", 248, 0, opus))
+checkProfitRow(bars, 2, profitHeader(1), profitText(50))
 bars.data.hyperlink, contents[0][1].hyperlink = nil, nil
 
-contents[5] = {}
-assert(update() == 4)
-checkRow(bars, 1, barHeader, amount(248))
-checkRow(bars, 2, bagsLabel(14), amount(3472))
-checkRow(bars, 3, profitLabel, profitText(50, 248))
-checkRow(bars, 4, bagsLabel(14), profitText(704, 3472))
-
-contents[0][1].stackCount = 1
-assert(update() == 2 and bars:value(profitLabel) == profitText(50, 248))
-contents[5][1] = { itemID = 2841, stackCount = 1 }
+contents[0][1].stackCount = 2
 prices[2841] = 262
-assert(update() == 4)
-checkRow(bars, 1, barHeader, amount(248))
-checkRow(bars, 2, bagsLabel(2), amount(496))
-checkRow(bars, 3, profitLabel, profitText(0, 248))
-checkRow(bars, 4, bagsLabel(2), profitText(1, 496))
+shifted = false
+assert(update() == 2)
+checkProfitRow(bars, 2, profitLabel, profitText(0))
+shifted = true
+assert(update() == 2)
+checkCostRow(bars, 1, costLabel(2), costText("craft", 496, 0, opus))
+checkProfitRow(bars, 2, profitHeader(2), profitText(1))
 prices[2841] = 261
-assert(update() == 4)
-checkRow(bars, 3, profitLabel, profitText(-1, 248))
-checkRow(bars, 4, bagsLabel(2), profitText(-1, 496))
+assert(update() == 2)
+checkProfitRow(bars, 2, profitHeader(2), profitText(-1))
 
 prices[2841] = 314
 contents[0][1].stackCount = 14
@@ -343,24 +330,35 @@ for _, info in ipairs({
     { getterName = "GetBagItem", getterArgs = hidden },
 }) do
     source = info
-    assert(update() == 4)
-    checkRow(bars, 2, bagsLabel(15), amount(3720))
-    checkRow(bars, 4, bagsLabel(15), profitText(754, 3720))
+    assert(update() == 2)
+    checkCostRow(bars, 1, costLabel(1), costText("craft", 248, 0, opus))
+    checkProfitRow(bars, 2, profitHeader(1), profitText(50))
 end
 
-source = { getterName = "GetBagItem", getterArgs = { 6, 1 } }
-assert(update() == 6)
-checkRow(bars, 2, stackLabel(50), amount(12400))
-checkRow(bars, 3, bagsLabel(15), amount(3720))
-checkRow(bars, 5, stackLabel(50), profitText(2515, 12400))
-checkRow(bars, 6, bagsLabel(15), profitText(754, 3720))
+local function expectStack(info, expectedCount)
+    source = info
+    assert(update() == 2)
+    checkCostRow(bars, 1, costLabel(expectedCount), costText("craft", 248 * expectedCount, 0, opus))
+    local expectedProfit = ns.SaleResult(314, 248, expectedCount)
+    checkProfitRow(bars, 2, profitHeader(expectedCount), profitText(expectedProfit))
+end
+
+expectStack({ getterName = "GetBagItem", getterArgs = { 6, 1 } }, 50)
 
 function BankButtonIDToInvSlotID(buttonID) return 39 + buttonID end
-source = { getterName = "GetInventoryItem", getterArgs = { "player", 40 } }
-assert(update() == 6, "Main bank slots must show their hovered stack alongside bag totals")
-checkRow(bars, 2, stackLabel(30), amount(7440))
-checkRow(bars, 3, bagsLabel(15), amount(3720))
-BankButtonIDToInvSlotID = nil
+expectStack({ getterName = "GetInventoryItem", getterArgs = { "player", 40 } }, 30)
+function GetInventoryItemLink(unit, slot)
+    if unit == "player" and slot == 16 then return "item:2841" end
+end
+local equippedCount = 5
+function GetInventoryItemCount(unit, slot)
+    if unit == "player" and slot == 16 then return equippedCount end
+    return 0
+end
+expectStack({ getterName = "GetInventoryItem", getterArgs = { "player", 16 } }, 5)
+equippedCount = 0
+expectStack({ getterName = "GetInventoryItem", getterArgs = { "player", 16 } }, 1)
+BankButtonIDToInvSlotID, GetInventoryItemLink, GetInventoryItemCount = nil, nil, nil
 
 function GetInboxItemLink(mailIndex, attachIndex)
     if mailIndex == 7 and attachIndex == 1 then return "item:2841" end
@@ -372,191 +370,275 @@ function GetSendMailItemLink(slot)
     if slot == 2 then return "item:2841" end
 end
 function GetSendMailItem(slot)
-    if slot == 2 then return "Bronze Bar", 2841, nil, 15 end
+    if slot == 2 then return "Bronze Bar", 2841, nil, 12 end
 end
-for _, info in ipairs({
-    { getterName = "GetInboxItem", getterArgs = { 7 } },
-    { getterName = "GetSendMailItem", getterArgs = { 2 } },
-}) do
-    source = info
-    assert(update() == 6, info.getterName .. " must show the mail stack separately from an equal bag total")
-    checkRow(bars, 2, stackLabel(15), amount(3720))
-    checkRow(bars, 3, bagsLabel(15), amount(3720))
+expectStack({ getterName = "GetInboxItem", getterArgs = { 7 } }, 15)
+expectStack({ getterName = "GetSendMailItem", getterArgs = { 2 } }, 12)
+for _, bad in ipairs({ hidden, -1, "bad", false, 0, 1.5 }) do
+    expectStack({ getterName = "GetInboxItem", getterArgs = { 7, bad } }, 1)
 end
 GetInboxItem, GetSendMailItem = nil, nil
 
-contents[0], contents[5] = {}, {}
-assert(update() == 2 and bars:value(profitLabel) == profitText(50, 248))
+function GetMerchantItemLink(index)
+    return index == 3 and "item:2841" or "item:2840"
+end
+C_MerchantFrame = {
+    GetItemInfo = function(index)
+        if index == 3 then return { stackCount = 4 } end
+        return { stackCount = 20 }
+    end,
+}
+expectStack({ getterName = "GetMerchantItem", getterArgs = { 3 } }, 4)
+expectStack({ getterName = "GetMerchantItem", getterArgs = { 1 } }, 1)
+function GetBuybackItemLink(index)
+    if index == 2 then return "item:2841" end
+end
+function GetBuybackItemInfo(index)
+    if index == 2 then return "Bronze Bar", nil, 100, 6 end
+end
+expectStack({ getterName = "GetBuybackItem", getterArgs = { 2 } }, 6)
+GetBuybackItemInfo = nil
+
+C_TradeSkillUI = {
+    GetRecipeSchematic = function(recipeID, recraft, level)
+        assert(not recraft)
+        if recipeID == 99 then error("unavailable") end
+        if recipeID == 500 then
+            return {
+                outputItemID = 2841, quantityMin = level == 2 and 4 or 3,
+                reagentSlotSchematics = {
+                    { dataSlotIndex = 1, quantityRequired = 8, reagents = { { itemID = 2840 }, { itemID = 2841 } } },
+                    { dataSlotIndex = 2, quantityRequired = 5, reagents = { { itemID = 2840 } } },
+                },
+            }
+        end
+    end,
+}
+expectStack({ getterName = "GetRecipeReagentItem", getterArgs = { 500, 1 } }, 8)
+expectStack({ getterName = "GetRecipeReagentItem", getterArgs = { 500, 2 } }, 1)
+expectStack({ getterName = "GetRecipeResultItem", getterArgs = { 500 } }, 3)
+expectStack({ getterName = "GetRecipeResultItem", getterArgs = { 500, nil, nil, 2 } }, 4)
+expectStack({ getterName = "GetRecipeResultItem", getterArgs = { 99 } }, 1)
+
+function GetGuildBankItemLink(tab, slot)
+    if tab == 2 and slot == 9 then return "item:2841" end
+end
+function GetGuildBankItemInfo(tab, slot)
+    if tab == 2 and slot == 9 then return nil, 11 end
+end
+expectStack({ getterName = "GetGuildBankItem", getterArgs = { 2, 9 } }, 11)
+GetGuildBankItemLink, GetGuildBankItemInfo = nil, nil
+
+function GetLootSlotLink(slot) if slot == 1 then return "item:2841" end end
+function GetLootSlotInfo(slot) if slot == 1 then return nil, "Bronze Bar", 5 end end
+function GetLootRollItemLink(id) if id == 4 then return "item:2841" end end
+function GetLootRollItemInfo(id) if id == 4 then return nil, "Bronze Bar", 3 end end
+expectStack({ getterName = "GetLootItem", getterArgs = { 1 } }, 5)
+expectStack({ getterName = "GetLootRollItem", getterArgs = { 4 } }, 3)
+GetLootSlotLink, GetLootSlotInfo, GetLootRollItemLink, GetLootRollItemInfo = nil, nil, nil, nil
+
+function GetQuestItemLink(kind, index) if kind == "reward" and index == 1 then return "item:2841" end end
+function GetQuestItemInfo(kind, index) if kind == "reward" and index == 1 then return "Bronze Bar", nil, 7 end end
+function GetQuestLogItemLink(kind, index) if index == 2 then return "item:2841" end end
+function GetQuestLogChoiceInfo(index) if index == 2 then return "Bronze Bar", nil, 6 end end
+function GetQuestLogRewardInfo(index) if index == 2 then return "Bronze Bar", nil, 9 end end
+expectStack({ getterName = "GetQuestItem", getterArgs = { "reward", 1 } }, 7)
+expectStack({ getterName = "GetQuestLogItem", getterArgs = { "choice", 2 } }, 6)
+expectStack({ getterName = "GetQuestLogItem", getterArgs = { "reward", 2 } }, 9)
+GetQuestItemLink, GetQuestItemInfo = nil, nil
+GetQuestLogItemLink, GetQuestLogChoiceInfo, GetQuestLogRewardInfo = nil, nil, nil
+
+function GetTradePlayerItemLink(id) if id == 1 then return "item:2841" end end
+function GetTradePlayerItemInfo(id) if id == 1 then return "Bronze Bar", nil, 10 end end
+function GetTradeTargetItemLink(id) if id == 3 then return "item:2841" end end
+function GetTradeTargetItemInfo(id) if id == 3 then return "Bronze Bar", nil, 13 end end
+function GetAuctionItemLink(kind, index) if kind == "list" and index == 5 then return "item:2841" end end
+function GetAuctionItemInfo(kind, index) if kind == "list" and index == 5 then return "Bronze Bar", nil, 16 end end
+expectStack({ getterName = "GetTradePlayerItem", getterArgs = { 1 } }, 10)
+expectStack({ getterName = "GetTradeTargetItem", getterArgs = { 3 } }, 13)
+expectStack({ getterName = "GetAuctionItem", getterArgs = { "list", 5 } }, 16)
+GetTradePlayerItemLink, GetTradePlayerItemInfo = nil, nil
+GetTradeTargetItemLink, GetTradeTargetItemInfo = nil, nil
+GetAuctionItemLink, GetAuctionItemInfo = nil, nil
+
 prices[2841] = nil
-assert(update() == 1 and not bars:value(profitLabel) and bars:value(barHeader) == amount(248))
+assert(update() == 1 and not bars:value(profitHeader(1)))
 shifted = false
 prices[2841] = 314
-assert(update() == 1 and bars:value(barHeader) == amount(248))
+assert(update() == 2 and bars:value(profitLabel) == profitText(50))
 
 local bear = "|cnIQ2:|Hitem:8211:::::::101:14:1485::1:1:12722:1:28:5239:::::|h[Wild Leather Vest of the Bear]|h|r"
 local eagle = "|cnIQ2:|Hitem:8211:::::::102:14:1485::1:1:12718:1:28:5239:::::|h[Wild Leather Vest of the Eagle]|h|r"
-local anotherBear = bear:gsub("101:14", "103:21")
-C_Item = {}
-function C_Item.GetItemInfoInstant(id)
-    return id, nil, nil, id == 8211 and "INVTYPE_CHEST" or ""
-end
 ns.SaveRecord(8211, 1000, "craft", now)
 prices[8211], prices[bear], prices[eagle] = 900, 1200, 900
 Auctionator.API.v1.GetAuctionPriceByItemLink = function(caller, itemLink)
-    assert(shifted and caller == addonName)
+    assert(caller == addonName)
     return prices[itemLink]
 end
 contents[0] = {
     { itemID = 8211, hyperlink = bear, stackCount = 1 },
     { itemID = 8211, hyperlink = eagle, stackCount = 1 },
-    { itemID = 8212, hyperlink = bear:gsub("8211", "8212"), stackCount = 1 },
 }
-contents[5] = { { itemID = 8211, hyperlink = anotherBear, stackCount = 1 } }
 source = { getterName = "GetBagItem", getterArgs = { 0, 1 } }
-local vestHeader = header("craft", badge(0))
-local bearUnit = profitText(140, 1000)
-local bearTotal = profitText(280, 2000)
-local eagleUnit = profitText(-145, 1000)
+local bearUnit = profitText(140)
+local eagleUnit = profitText(-145)
 bars:replace({ id = 8211, hyperlink = bear })
-assert(bars:visible() == 1)
+assert(bars:visible() == 2)
+checkCostRow(bars, 1, "LastCost", costText("craft", 1000, 0))
+checkProfitRow(bars, 2, profitLabel, bearUnit)
+
+bars.data = { id = 8211 }
+assert(update() == 2 and bars:value(profitLabel) == bearUnit, "Resolve hovered variant links without Shift")
 shifted = true
-assert(update() == 4, "Shift lost the vest's variant price or count")
-checkRow(bars, 1, vestHeader, amount(1000))
-checkRow(bars, 2, bagsLabel(2), amount(2000))
-checkRow(bars, 3, profitLabel, bearUnit)
-checkRow(bars, 4, bagsLabel(2), bearTotal)
-prices[eagle] = 1200
-assert(update() == 4)
-checkRow(bars, 4, bagsLabel(2), bearTotal)
-prices[eagle] = nil
-assert(update() == 4)
-checkRow(bars, 4, bagsLabel(2), bearTotal)
+assert(update() == 2 and bars:value(profitHeader(1)) == bearUnit)
+
 source.getterArgs[2] = 2
 bars.data = { hyperlink = eagle }
-assert(update() == 1 and not bars:value(profitLabel))
+prices[eagle] = nil
+assert(update() == 1 and not bars:value(profitHeader(1)))
 prices[eagle] = 900
-assert(update() == 2 and bars:value(profitLabel) == eagleUnit)
+assert(update() == 2 and bars:value(profitHeader(1)) == eagleUnit)
 
-source.getterArgs[2] = 1
-bars.data = { id = 8211 }
-assert(update() == 4)
-checkRow(bars, 4, bagsLabel(2), bearTotal)
-contents[0][2].hyperlink = nil
-assert(update() == 2 and bars:value(profitLabel) == bearUnit)
-contents[0][2].hyperlink = eagle
-assert(update() == 4)
-checkRow(bars, 4, bagsLabel(2), bearTotal)
 source = nil
-assert(update() == 2 and bars:value(profitLabel) == eagleUnit)
+bars.data = { id = 8211 }
+assert(update() == 2 and bars:value(profitHeader(1)) == eagleUnit)
 function bars:GetItem() return "Wild Leather Vest", bear, 8211 end
-assert(update() == 4)
-checkRow(bars, 4, bagsLabel(2), bearTotal)
-bars.data = { id = 8211, hyperlink = eagle }
-assert(update() == 2 and bars:value(profitLabel) == eagleUnit)
+assert(update() == 2 and bars:value(profitHeader(1)) == bearUnit)
 bars.data = { id = 8211, hyperlink = hidden }
 bars.GetItem = nil
-assert(update() == 2 and bars:value(profitLabel) == eagleUnit)
+assert(update() == 2 and bars:value(profitHeader(1)) == eagleUnit)
 
-bars.data = { id = 8211 }
 local function bearLink() return bear end
 GetInboxItemLink, GetSendMailItemLink = bearLink, bearLink
+shifted = false
 for getter, args in pairs({
     GetHyperlink = { bear }, GetInboxItem = { 7, 1 }, GetSendMailItem = { 2 },
 }) do
     source = { getterName = getter, getterArgs = args }
-    assert(update() == 4, getter .. " lost the vest's item link")
-    checkRow(bars, 4, bagsLabel(2), bearTotal)
+    assert(update() == 2, getter .. " lost the vest's item link")
+    checkProfitRow(bars, 2, profitLabel, bearUnit)
 end
 
-for _, bad in ipairs({ hidden, -1, "bad", false, 0, 1.5 }) do
-    source = { getterName = "GetInboxItem", getterArgs = { 7, bad } }
-    assert(update() == 2 and bars:value(profitLabel) == eagleUnit, "Do not substitute the first attachment")
-end
-source = nil
-function C_Item.GetItemInfoInstant(id) return id, nil, nil, "" end
-bars.data.hyperlink = bear
-assert(update() == 4)
-checkRow(bars, 4, bagsLabel(2), bearTotal)
-contents[0][2].hyperlink = nil
-assert(update() == 2 and bars:value(profitLabel) == bearUnit, "Do not show a partial bag total")
-
-Enum.TooltipDataType.Spell = 1
-contents[0], contents[5] = {}, {}
-shifted = false
-ns.SaveRecord(101, 100000, "craft", now, "Smith")
-local smithCraft = header("craft", "|cffffffffSmith|r " .. badge(0))
+ns.SaveRecord(101, 100000, "craft", now, "Mage")
+local mageCost = costText("craft", 100000, 0, "|cffffffffMage|r")
 local spell = tooltip({ type = Enum.TooltipDataType.Spell, id = 9001 })
 spell:AddLine("Craft Item")
 onItem(spell, { type = Enum.TooltipDataType.Item, id = 101 })
-assert(spell:NumLines() == 3 and spell:visible() == 3)
+assert(spell:NumLines() == 4 and spell:visible() == 4)
 assert(spell:GetLeftLine(2).text == " " and spell:GetLeftLine(2).size == 6)
-checkRow(spell, 3, smithCraft, amount(100000))
+checkCostRow(spell, 3, "LastCost", mageCost)
+checkProfitRow(spell, 4, profitLabel, profitText(4500))
 shifted = true
 ns.RefreshTooltips()
 assert(spell:NumLines() == 4 and spell:visible() == 4)
-checkRow(spell, 3, smithCraft, amount(100000))
-checkRow(spell, 4, profitLabel, profitText(4500, 100000))
+checkCostRow(spell, 3, costLabel(1), mageCost)
+checkProfitRow(spell, 4, profitHeader(1), profitText(4500))
 shifted = false
 ns.RefreshTooltips()
-assert(spell:NumLines() == 4 and spell:visible() == 3 and not spell:value(profitLabel))
-checkRow(spell, 3, smithCraft, amount(100000))
+checkCostRow(spell, 3, "LastCost", mageCost)
+checkProfitRow(spell, 4, profitLabel, profitText(4500))
 
-ns.SaveRecord(2841, 248, "auction", now, "Buyer")
-ns.SaveRecord(8211, 1000, "craft", now, "Tailor")
-local buyerHeader = header("auction", "|cffffffffBuyer|r " .. badge(0))
-local tailorHeader = header("craft", "|cffffffffTailor|r " .. badge(0))
+ns.SaveRecord(2841, 248, "auction", now, "Alex")
+ns.SaveRecord(8211, 1000, "craft", now, "Opus")
 prices[2841], prices[8211] = 314, 1200
+contents[0] = { { itemID = 2841, stackCount = 3 } }
 local pattern = tooltip({ type = Enum.TooltipDataType.Item, id = 2841 })
+function pattern:GetPrimaryTooltipInfo() return { getterName = "GetBagItem", getterArgs = { 0, 1 } } end
 pattern:AddLine("Pattern: Wild Leather Vest")
 onItem(pattern, pattern.data)
 pattern:AddLine("Wild Leather Vest")
-onItem(pattern, { type = Enum.TooltipDataType.Item, id = 8211 })
-assert(pattern:NumLines() == 6 and pattern:visible() == 6)
-assert(pattern:GetLeftLine(2).text == " " and pattern:GetLeftLine(5).text == " ")
-checkRow(pattern, 3, buyerHeader, amount(248))
-assert(pattern:GetLeftLine(4).text == "Wild Leather Vest")
-checkRow(pattern, 6, tailorHeader, amount(1000))
+onItem(pattern, { type = Enum.TooltipDataType.Item, id = 8211, hyperlink = bear })
+assert(pattern:NumLines() == 8 and pattern:visible() == 8)
+assert(pattern:GetLeftLine(2).text == " " and pattern:GetLeftLine(6).text == " ")
+checkCostRow(pattern, 3, "LastCost", costText("auction", 248, 0, "|cffffffffAlex|r"))
+checkProfitRow(pattern, 4, profitLabel, profitText(50))
+assert(pattern:GetLeftLine(5).text == "Wild Leather Vest")
+checkCostRow(pattern, 7, "LastCost", costText("craft", 1000, 0, "|cffffffffOpus|r"))
+checkProfitRow(pattern, 8, profitLabel, bearUnit)
 
 shifted = true
 ns.RefreshTooltips()
-assert(pattern:NumLines() == 7 and pattern:visible() == 7)
-checkRow(pattern, 3, buyerHeader, amount(248))
-assert(pattern:GetLeftLine(4).text == "Wild Leather Vest")
-checkRow(pattern, 6, tailorHeader, amount(1000))
-checkRow(pattern, 7, profitLabel, bearUnit)
+assert(pattern:NumLines() == 8 and pattern:visible() == 8)
+checkCostRow(pattern, 3, costLabel(3), costText("auction", 744, 0, "|cffffffffAlex|r"))
+checkProfitRow(pattern, 4, profitHeader(3), profitText(ns.SaleResult(314, 248, 3)))
+checkCostRow(pattern, 7, costLabel(1), costText("craft", 1000, 0, "|cffffffffOpus|r"))
+checkProfitRow(pattern, 8, profitHeader(1), bearUnit)
 
 shifted = false
+prices[2841] = nil
+local unpricedPattern = tooltip({ type = Enum.TooltipDataType.Item, id = 2841 })
+unpricedPattern:AddLine("Pattern: Wild Leather Vest")
+onItem(unpricedPattern, unpricedPattern.data)
+unpricedPattern:AddLine("Wild Leather Vest")
+onItem(unpricedPattern, { type = Enum.TooltipDataType.Item, id = 8211, hyperlink = bear })
+assert(unpricedPattern:NumLines() == 7 and unpricedPattern:visible() == 7)
+prices[2841] = 314
 ns.RefreshTooltips()
-assert(pattern:NumLines() == 7 and pattern:visible() == 6 and not pattern:value(profitLabel))
-checkRow(pattern, 3, buyerHeader, amount(248))
-checkRow(pattern, 6, tailorHeader, amount(1000))
+assert(unpricedPattern:NumLines() == 7 and unpricedPattern:visible() == 7,
+    "An upper block must not append a late profit row below a lower block")
+checkCostRow(unpricedPattern, 3, "LastCost", costText("auction", 248, 0, "|cffffffffAlex|r"))
+assert(unpricedPattern:GetLeftLine(4).text == "Wild Leather Vest")
+checkCostRow(unpricedPattern, 6, "LastCost", costText("craft", 1000, 0, "|cffffffffOpus|r"))
+checkProfitRow(unpricedPattern, 7, profitLabel, bearUnit)
+
+local cyrillicChars = {
+    "\208\159", "\208\176", "\208\189", "\209\130", "\208\181", "\208\187",
+    "\208\181", "\208\185", "\208\188", "\208\190", "\208\189", "\209\139",
+}
+local fullCyrillic = table.concat(cyrillicChars)
+local function mageName(text) return "|cff40c7eb" .. text .. "|r" end
+
+ns.SaveRecord(2841, 248, "craft", now, fullCyrillic .. "-Alpha", "MAGE")
+contents[0] = { { itemID = 2841, stackCount = 20 } }
+
+local narrow = tooltip({ id = 2841 })
+narrow:AddLine("Bronze Bar")
+onItem(narrow, narrow.data)
+checkCostRow(narrow, 3, "LastCost", costText("craft", 248, 0, mageName(table.concat(cyrillicChars, "", 1, 3) .. "...")))
+
+local medium = tooltip({ id = 2841 })
+function medium:GetPrimaryTooltipInfo() return { getterName = "GetBagItem", getterArgs = { 0, 1 } } end
+medium:AddLine(string.rep("W", 50))
+local mediumBase = medium:GetWidth()
+onItem(medium, medium.data)
+assert(medium:GetWidth() == mediumBase, "Row 1 must not widen a medium tooltip")
+checkCostRow(medium, 3, "LastCost", costText("craft", 248, 0, mageName(table.concat(cyrillicChars, "", 1, 9) .. "...")))
 
 shifted = true
-local shiftedPattern = tooltip({ type = Enum.TooltipDataType.Item, id = 2841 })
-shiftedPattern:AddLine("Pattern: Wild Leather Vest")
-onItem(shiftedPattern, shiftedPattern.data)
-assert(shiftedPattern:NumLines() == 4 and shiftedPattern:visible() == 4)
-shiftedPattern:AddLine("Wild Leather Vest")
-onItem(shiftedPattern, { type = Enum.TooltipDataType.Item, id = 8211 })
-assert(shiftedPattern:NumLines() == 8 and shiftedPattern:visible() == 7)
-checkRow(shiftedPattern, 3, buyerHeader, amount(248))
-assert(not shiftedPattern:GetLeftLine(4).shown)
-assert(shiftedPattern:GetLeftLine(5).text == "Wild Leather Vest" and shiftedPattern:GetLeftLine(6).text == " ")
-checkRow(shiftedPattern, 7, tailorHeader, amount(1000))
-checkRow(shiftedPattern, 8, profitLabel, bearUnit)
+ns.RefreshTooltips()
+assert(medium:GetWidth() == mediumBase, "Shifted Row 1 must not widen a medium tooltip")
+checkCostRow(medium, 3, costLabel(20),
+    costText("craft", 4960, 0, mageName(table.concat(cyrillicChars, "", 1, 4) .. "...")))
+shifted = false
+ns.RefreshTooltips()
+assert(medium:GetWidth() == mediumBase)
+checkCostRow(medium, 3, "LastCost", costText("craft", 248, 0, mageName(table.concat(cyrillicChars, "", 1, 9) .. "...")))
 
-contents[0] = { {}, { itemID = 2841, stackCount = 14 }, { itemID = hidden, stackCount = 5 } }
-source = { getterName = "GetBagItem", getterArgs = { 0, 2 } }
-local secretBag = tooltip({ id = 2841 })
-function secretBag:GetPrimaryTooltipInfo() return source end
-onItem(secretBag, secretBag.data)
-assert(secretBag:visible() == 4)
-checkRow(secretBag, 1, buyerHeader, amount(248))
-checkRow(secretBag, 2, stackLabel(14), amount(3472))
-checkRow(secretBag, 3, profitLabel, profitText(50, 248))
-checkRow(secretBag, 4, stackLabel(14), profitText(704, 3472))
-contents[0][3] = nil
-onItem(secretBag, secretBag.data)
-assert(secretBag:visible() == 4)
-checkRow(secretBag, 2, bagsLabel(14), amount(3472))
-checkRow(secretBag, 4, bagsLabel(14), profitText(704, 3472))
+local wide = tooltip({ id = 2841 })
+wide:AddLine(string.rep("W", 55))
+local wideBase = wide:GetWidth()
+onItem(wide, wide.data)
+assert(wide:GetWidth() == wideBase)
+checkCostRow(wide, 3, "LastCost", costText("craft", 248, 0, mageName(fullCyrillic)))
+
+local growable = tooltip({ type = Enum.TooltipDataType.Item, id = 2841 })
+growable:AddLine("Pattern")
+onItem(growable, growable.data)
+checkCostRow(growable, 3, "LastCost",
+    costText("craft", 248, 0, mageName(table.concat(cyrillicChars, "", 1, 3) .. "...")))
+growable:AddLine(string.rep("W", 55))
+onItem(growable, { type = Enum.TooltipDataType.Item, id = 8211, hyperlink = bear })
+checkCostRow(growable, 3, "LastCost", costText("craft", 248, 0, mageName(fullCyrillic)))
+
+ns.SaveRecord(2841, 248, "craft", now, "!!!!!", "MAGE")
+local narrowGlyphs = tooltip({ id = 2841 })
+narrowGlyphs:AddLine("Bar")
+onItem(narrowGlyphs, narrowGlyphs.data)
+checkCostRow(narrowGlyphs, 3, "LastCost", costText("craft", 248, 0, mageName("!!!!!")))
+
+ns.SaveRecord(2841, 248, "craft", now, fullCyrillic, "MAGE")
+local secretTip = tooltip({ id = 2841 })
+function secretTip:GetWidth() return secretWidth end
+secretTip:AddLine("Bar")
+onItem(secretTip, secretTip.data)
+checkCostRow(secretTip, 3, "LastCost", costText("craft", 248, 0, mageName(fullCyrillic)))
