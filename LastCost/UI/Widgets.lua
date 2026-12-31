@@ -105,16 +105,11 @@ function ns.ShowSale(anchor, itemID, buyout, quantity, inTitle)
     end
 end
 
-local function createMarker(button, inRow)
+local function createMarker(button)
     local arrow = button:CreateTexture(nil, "OVERLAY")
     arrow:SetTexture("Interface\\Buttons\\UI-SortArrow")
-    if inRow then
-        arrow:SetSize(10, 9)
-        arrow:SetPoint("LEFT", button, "LEFT", 0, 0)
-    else
-        arrow:SetSize(12, 10)
-        arrow:SetPoint("TOPRIGHT", button, "TOPRIGHT", -2, -2)
-    end
+    arrow:SetSize(12, 10)
+    arrow:SetPoint("TOPRIGHT", button, "TOPRIGHT", -2, -2)
     local equal = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     equal:SetPoint("CENTER", arrow, "CENTER")
     equal:SetText("=")
@@ -129,7 +124,7 @@ local function createMarker(button, inRow)
     return marker
 end
 
-function ns.ShowMarker(button, quote, inRow)
+function ns.ShowMarker(button, quote)
     local marker = markers[button]
     if not quote then
         if marker then marker.hide() end
@@ -137,7 +132,7 @@ function ns.ShowMarker(button, quote, inRow)
     end
     if not marker then
         if not button.CreateTexture or not button.CreateFontString then return end
-        marker = createMarker(button, inRow)
+        marker = createMarker(button)
     end
     if quote.mark == "=" then
         marker.arrow:Hide()

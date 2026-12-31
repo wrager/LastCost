@@ -1,8 +1,10 @@
 local _, ns = ...
-local offers, offersBox = cancellingTab()
-tab.CurrentPricesListing = offers.ResultsListing
-local offer = offersBox.rows[1]
+local offer = createRegion()
 offer.rowData = { itemLink = sword.itemLink, itemID = sword.itemID }
+tab.CurrentPricesListing = {
+    UpdateTable = function() end,
+    ScrollArea = { ScrollBox = { ForEachFrame = function(_, fn) fn(offer) end } },
+}
 ns.WatchSelling()
 ns.RefreshSelling({})
 AuctionatorSellingTabMixin.OnLoad(tab)

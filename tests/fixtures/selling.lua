@@ -68,19 +68,3 @@ function ns.ScheduleRefresh() ns.RefreshSelling() end
 ns.OpenMarket("Selling")
 ns.SaveRecord(25, 1000000)
 ns.SaveRecord(118, 10000)
-
-function cancellingTab()
-    ScrollBoxListMixin = { Event = { OnDataRangeChanged = "range" } }
-    local box = { rows = { createRegion(), createRegion() } }
-    function box:RegisterCallback(event, fn, owner)
-        assert(event == "range" and not self.callback and owner)
-        self.callback = function() fn(owner) end
-    end
-    function box:ForEachFrame(fn)
-        for _, row in ipairs(self.rows) do fn(row) end
-    end
-    local listing = { ScrollArea = { ScrollBox = box }, shown = true }
-    function listing:IsVisible() return self.shown end
-    function listing:UpdateTable() self.updates = (self.updates or 0) + 1 end
-    return { ResultsListing = listing }, box
-end
