@@ -22,7 +22,7 @@ local locales = {
     deDE = {
         sourceCraft = "LastCost: hergestellt", sourceVendor = "LastCost: Händler", sourceAuction = "LastCost: Auktion",
         tooltipCraft = "Hergestellt", tooltipVendor = "Händler", tooltipAuction = "Auktion",
-        tooltipProfit = "Geschätzter Gewinn jetzt",
+        tooltipProfit = "Aktuell geschätzter Gewinn",
         age = "%d Tg.", profit = "Gewinn", decimal = ",",
         pricePriority = "Bevorzugte Preisquelle",
         pricePriorityHint = "Kennt das bevorzugte Addon keinen Preis, fragt LastCost das andere ab.",
@@ -31,7 +31,7 @@ local locales = {
     esES = {
         sourceCraft = "LastCost: fabricado", sourceVendor = "LastCost: vendedor", sourceAuction = "LastCost: subasta",
         tooltipCraft = "Fabricado", tooltipVendor = "Vendedor", tooltipAuction = "Subasta",
-        tooltipProfit = "Beneficio estimado ahora",
+        tooltipProfit = "Beneficio estimado actual",
         age = "%d d", profit = "Beneficio", decimal = ",",
         pricePriority = "Fuente de precios preferida",
         pricePriorityHint = "Si el addon elegido no tiene precio para el objeto, LastCost consulta el otro.",
@@ -49,7 +49,7 @@ local locales = {
     itIT = {
         sourceCraft = "LastCost: creato", sourceVendor = "LastCost: mercante", sourceAuction = "LastCost: asta",
         tooltipCraft = "Creato", tooltipVendor = "Mercante", tooltipAuction = "Asta",
-        tooltipProfit = "Profitto stimato ora",
+        tooltipProfit = "Profitto stimato attuale",
         age = "%d g", profit = "Profitto", decimal = ",",
         pricePriority = "Fonte dei prezzi preferita",
         pricePriorityHint = "Se l'addon scelto non ha un prezzo per l'oggetto, LastCost consulta l'altro.",
@@ -58,7 +58,7 @@ local locales = {
     ptBR = {
         sourceCraft = "LastCost: fabricado", sourceVendor = "LastCost: comerciante", sourceAuction = "LastCost: leilão",
         tooltipCraft = "Fabricado", tooltipVendor = "Comerciante", tooltipAuction = "Leilão",
-        tooltipProfit = "Lucro estimado agora",
+        tooltipProfit = "Lucro estimado atual",
         age = "%d d", profit = "Lucro", decimal = ",",
         pricePriority = "Fonte de preços preferida",
         pricePriorityHint = "Se o addon escolhido não tiver preço para o item, o LastCost consulta o outro.",
@@ -95,7 +95,7 @@ local locales = {
 locales.esMX = {
     sourceCraft = locales.esES.sourceCraft, sourceVendor = locales.esES.sourceVendor, sourceAuction = locales.esES.sourceAuction,
     tooltipCraft = locales.esES.tooltipCraft, tooltipVendor = locales.esES.tooltipVendor, tooltipAuction = locales.esES.tooltipAuction,
-    tooltipProfit = "Ganancia estimada ahora",
+    tooltipProfit = "Ganancia estimada actual",
     age = locales.esES.age, profit = "Ganancia",
     pricePriority = locales.esES.pricePriority,
     pricePriorityHint = locales.esES.pricePriorityHint,
