@@ -6,7 +6,7 @@ local required = {
     "pricePriority", "pricePriorityHint", "statusInactive",
 }
 local sources = {
-    craft = { "sourceCraft", "LastCost: crafted", "LastCost: Herstellung" },
+    craft = { "sourceCraft", "LastCost: crafted", "LastCost: hergestellt" },
     vendor = { "sourceVendor", "LastCost: vendor", "LastCost: H\195\164ndler" },
     auction = { "sourceAuction", "LastCost: auction", "LastCost: Auktion" },
 }
