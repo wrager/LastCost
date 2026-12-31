@@ -133,8 +133,6 @@ local function hoveredTarget(tip, itemID)
         return slotStack(GetTradePlayerItemLink, GetTradePlayerItemInfo, 3, itemID, first)
     elseif getter == "GetTradeTargetItem" and ns.ItemID(first) then
         return slotStack(GetTradeTargetItemLink, GetTradeTargetItemInfo, 3, itemID, first)
-    elseif getter == "GetAuctionItem" and type(first) == "string" and ns.ItemID(second) then
-        return slotStack(GetAuctionItemLink, GetAuctionItemInfo, 3, itemID, first, second)
     end
 end
 

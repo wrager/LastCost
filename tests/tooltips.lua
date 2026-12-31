@@ -452,14 +452,10 @@ function GetTradePlayerItemLink(id) if id == 1 then return "item:2841" end end
 function GetTradePlayerItemInfo(id) if id == 1 then return "Bronze Bar", nil, 10 end end
 function GetTradeTargetItemLink(id) if id == 3 then return "item:2841" end end
 function GetTradeTargetItemInfo(id) if id == 3 then return "Bronze Bar", nil, 13 end end
-function GetAuctionItemLink(kind, index) if kind == "list" and index == 5 then return "item:2841" end end
-function GetAuctionItemInfo(kind, index) if kind == "list" and index == 5 then return "Bronze Bar", nil, 16 end end
 expectStack({ getterName = "GetTradePlayerItem", getterArgs = { 1 } }, 10)
 expectStack({ getterName = "GetTradeTargetItem", getterArgs = { 3 } }, 13)
-expectStack({ getterName = "GetAuctionItem", getterArgs = { "list", 5 } }, 16)
 GetTradePlayerItemLink, GetTradePlayerItemInfo = nil, nil
 GetTradeTargetItemLink, GetTradeTargetItemInfo = nil, nil
-GetAuctionItemLink, GetAuctionItemInfo = nil, nil
 
 prices[2841] = nil
 assert(update() == 1 and not bars:value(profitHeader(1)))
