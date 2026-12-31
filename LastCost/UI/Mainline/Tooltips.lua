@@ -265,13 +265,16 @@ local function prepareBlock(tip, block, allowExpand)
     local fullRight = formatCostValue(source, short, color, amountText)
 
     local row1 = writeRow(tip, rows, 1, costHeader, fullRight, 1, 0.82, 0)
+    local atBottom = tip:GetLeftLine(tip:NumLines()) == row1.left
     local count = 1
     local buyout = ns.AuctionPrice(block.itemID, link)
-    if buyout and (allowExpand or rows[2]) then
+    if buyout and (rows[2] or atBottom) then
         local profit, mark = ns.SaleResult(buyout, cost, quantity)
         writeRow(tip, rows, 2, ns.Text.tooltipProfit .. suffix,
             ns.FormatProfitAmount(profit, mark, money), GRAY_CHANNEL, GRAY_CHANNEL, GRAY_CHANNEL)
         count = 2
+    elseif not rows[2] and atBottom and ns.HasPrices() then
+        writeRow(tip, rows, 2, " ", " ", GRAY_CHANNEL, GRAY_CHANNEL, GRAY_CHANNEL)
     end
     -- Hide unused rows in place because rebuilding the tooltip drops lines added by mail or other addons.
     hideRows(block, count + 1)

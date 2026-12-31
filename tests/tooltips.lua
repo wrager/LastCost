@@ -562,20 +562,53 @@ checkProfitRow(pattern, 8, profitHeader(1), bearUnit)
 
 shifted = false
 prices[2841] = nil
+local asyncItem = tooltip({ id = 2841 })
+asyncItem:AddLine("Bronze Bar")
+onItem(asyncItem, asyncItem.data)
+asyncItem:AddDoubleLine("Auction", "<314>")
+assert(asyncItem:NumLines() == 5 and asyncItem:visible() == 4)
+prices[2841] = 314
+ns.RefreshTooltips()
+assert(asyncItem:NumLines() == 5 and asyncItem:visible() == 5,
+    "Reserved profit row must light up above later addon lines")
+checkCostRow(asyncItem, 3, "LastCost", costText("auction", 248, 0, "|cffffffffAlex|r"))
+checkProfitRow(asyncItem, 4, profitLabel, profitText(50))
+assert(asyncItem:GetLeftLine(5).text == "Auction" and asyncItem:value("Auction") == "<314>")
+
+prices[2841] = nil
 local unpricedPattern = tooltip({ type = Enum.TooltipDataType.Item, id = 2841 })
 unpricedPattern:AddLine("Pattern: Wild Leather Vest")
 onItem(unpricedPattern, unpricedPattern.data)
 unpricedPattern:AddLine("Wild Leather Vest")
 onItem(unpricedPattern, { type = Enum.TooltipDataType.Item, id = 8211, hyperlink = bear })
-assert(unpricedPattern:NumLines() == 7 and unpricedPattern:visible() == 7)
+assert(unpricedPattern:NumLines() == 8 and unpricedPattern:visible() == 7)
 prices[2841] = 314
 ns.RefreshTooltips()
-assert(unpricedPattern:NumLines() == 7 and unpricedPattern:visible() == 7,
-    "An upper block must not append a late profit row below a lower block")
+assert(unpricedPattern:NumLines() == 8 and unpricedPattern:visible() == 8,
+    "Reserved upper profit row must light up in place above the lower block")
 checkCostRow(unpricedPattern, 3, "LastCost", costText("auction", 248, 0, "|cffffffffAlex|r"))
-assert(unpricedPattern:GetLeftLine(4).text == "Wild Leather Vest")
-checkCostRow(unpricedPattern, 6, "LastCost", costText("craft", 1000, 0, "|cffffffffOpus|r"))
-checkProfitRow(unpricedPattern, 7, profitLabel, bearUnit)
+checkProfitRow(unpricedPattern, 4, profitLabel, profitText(50))
+assert(unpricedPattern:GetLeftLine(5).text == "Wild Leather Vest")
+checkCostRow(unpricedPattern, 7, "LastCost", costText("craft", 1000, 0, "|cffffffffOpus|r"))
+checkProfitRow(unpricedPattern, 8, profitLabel, bearUnit)
+
+local savedAuctionator = Auctionator
+Auctionator = nil
+local standalonePattern = tooltip({ type = Enum.TooltipDataType.Item, id = 2841 })
+standalonePattern:AddLine("Pattern: Wild Leather Vest")
+onItem(standalonePattern, standalonePattern.data)
+standalonePattern:AddLine("Wild Leather Vest")
+onItem(standalonePattern, { type = Enum.TooltipDataType.Item, id = 8211, hyperlink = bear })
+assert(standalonePattern:NumLines() == 6 and standalonePattern:visible() == 6,
+    "Standalone tooltips without a pricing addon must not allocate hidden profit rows")
+Auctionator = savedAuctionator
+ns.RefreshTooltips()
+assert(standalonePattern:NumLines() == 7 and standalonePattern:visible() == 7,
+    "An unreserved upper block must not append a late profit row below a lower block")
+checkCostRow(standalonePattern, 3, "LastCost", costText("auction", 248, 0, "|cffffffffAlex|r"))
+assert(standalonePattern:GetLeftLine(4).text == "Wild Leather Vest")
+checkCostRow(standalonePattern, 6, "LastCost", costText("craft", 1000, 0, "|cffffffffOpus|r"))
+checkProfitRow(standalonePattern, 7, profitLabel, bearUnit)
 
 local cyrillicChars = {
     "\208\159", "\208\176", "\208\189", "\209\130", "\208\181", "\208\187",
