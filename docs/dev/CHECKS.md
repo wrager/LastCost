@@ -29,7 +29,7 @@ Target environment: WoW Forever 1.60.1.71542 (`Interface: 16001`), Auctionator 3
   - With TSM preferred, run an undercut scan in **Auctionator Cancelling**: checked rows use the scanned minimum or hide when no buyout exists; scrolling, sorting, tab switches and reopening clear stale markers; public listings stay unmarked.
 - [x] **Screenshots:** recapture and crop `docs/images/tooltip.png`, `docs/images/tooltip-shift.png` (on an item with a live market price so the profit row is visible), `docs/images/blizzard-sell.png` and `docs/images/auctionator-selling.png` in `enUS`, then verify them in [README.md](../../README.md).
 
-Smoke check recorded on 2026-12-30 on WoW Forever 1.60.1.71542 (`Interface: 16001`) with Auctionator 361 in `enUS` (commits `fe53800` and `4171451`): verified craft cost display, compact and **Shift** item tooltips with live market profit, **Blizzard Sell** and **Auctionator Selling** headers and bag markers, and all four `README.md` screenshots. The full manual checklist above remains open as an ongoing reference and does not block `v0.1.0`.
+Smoke check recorded on 2026-12-30 on WoW Forever 1.60.1.71542 (`Interface: 16001`) with Auctionator 361 in `enUS` (commits `fe53800` and `4171451`): verified craft cost display, compact and **Shift** item tooltips with live market profit, **Blizzard Sell** and **Auctionator Selling** headers and bag markers, and all four `README.md` screenshots. The full manual checklist above remains open as an ongoing reference and does not block `v0.1.1`.
 
 ## Automated checks
 
@@ -45,12 +45,12 @@ npm test
 npm run build:release
 ```
 
-## Release checklist (`v0.1.0`)
+## Release checklist (`v0.1.1`)
 
-- [x] Complete the player smoke check and screenshot updates above, then run `npm run build:release` with `WOW_ADDONS_DIR` set on the release candidate commit before tagging (`installed` and `tsm-installed` must both pass; `.githooks/pre-push` re-runs them on `vX.Y.Z` tag pushes).
-- [ ] Match `0.1.0` across `package.json`, `package-lock.json` and `LastCost/LastCost.toc`, verify the `dist/LastCost-0.1.0.zip` SHA-256 checksum, and prepare a draft GitHub release for `v0.1.0` with concise player-facing English release notes and `dist/LastCost-0.1.0.zip`.
+- [ ] Complete a player smoke check on the `0.1.1` release candidate and run `npm run build:release` with `WOW_ADDONS_DIR` set on that commit before tagging (`installed` and `tsm-installed` must both pass; `.githooks/pre-push` re-runs them on `vX.Y.Z` tag pushes).
+- [ ] Match `0.1.1` across `package.json`, `package-lock.json` and `LastCost/LastCost.toc`, verify the `dist/LastCost-0.1.1.zip` SHA-256 checksum, and prepare a draft GitHub release for `v0.1.1` with concise player-facing English release notes and `dist/LastCost-0.1.1.zip`.
 - [ ] Verify a clean install and an upgrade preserving `LastCostDB`. On CurseForge (`authors.curseforge.com`), upload the four screenshots to the **Images** tab, switch the project description editor to **Markdown**, strip the `# <img ...> LastCost` heading line from `README.md` and replace relative `docs/images/*.png` links with their uploaded CurseForge media URLs (`media.forgecdn.net`).
-- [ ] Have the author review the final CurseForge avatar (`docs/images/icon.png`), Markdown description, **Images** gallery, release notes and `dist/LastCost-0.1.0.zip` archive (`LastCost/LICENSE` included), plus manual upload settings for game version `1.60.1` and optional dependencies (`Auctionator`, `TradeSkillMaster`).
-- [ ] Obtain separate explicit approval before uploading and submitting `dist/LastCost-0.1.0.zip` on CurseForge.
+- [ ] Have the author review the final CurseForge avatar (`docs/images/icon.png`), Markdown description, **Images** gallery, release notes and `dist/LastCost-0.1.1.zip` archive (`LastCost/LICENSE` included), plus manual upload settings for game version `1.60.1` and optional dependencies (`Auctionator`, `TradeSkillMaster`).
+- [ ] Obtain separate explicit approval before uploading and submitting `dist/LastCost-0.1.1.zip` on CurseForge.
 
 🤖 Generated with Gemini 4 Carbon (High)
