@@ -1,6 +1,10 @@
 local _, ns = ...
 
 local SPACER_HEIGHT = 6
+local MIN_NAME_CHARS = 3
+local KEEP_NAME_CHARS = 4
+local GRAY_HEX = "9e9e9e"
+local GRAY_CHANNEL = 0x9e / 255
 local attached = false
 local windows = setmetatable({}, { __mode = "k" })
 
@@ -28,44 +32,48 @@ end
 local function bagStack(bag, slot, itemID)
     local info = ns.ReadableTable(C_Container.GetContainerItemInfo(bag, slot))
     if info and ns.ItemID(ns.Readable(info.itemID)) == itemID then
-        return ns.ItemID(ns.Readable(info.stackCount)), ns.Readable(info.hyperlink)
+        return ns.MatchingLink(itemID, ns.Readable(info.hyperlink)), ns.ItemID(ns.Readable(info.stackCount))
     end
-end
-
-local function bagVariant(itemID, link)
-    if link then return ns.VariantKey(itemID, link) end
-    local equipSlot = ns.Readable(select(4, C_Item.GetItemInfoInstant(itemID)))
-    if equipSlot ~= "" then return end
-    return tostring(itemID)
-end
-
-local function bagTotal(itemID, link)
-    local variant = bagVariant(itemID, link)
-    if not variant then return end
-    local total = 0
-    for bag = Enum.BagIndex.Backpack, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
-        for slot = 1, C_Container.GetContainerNumSlots(bag) do
-            local id = C_Container.GetContainerItemID(bag, slot)
-            if not ns.IsReadable(id) then return end
-            if id == itemID then
-                local count, slotLink = bagStack(bag, slot, itemID)
-                local other = bagVariant(itemID, slotLink)
-                if not count or not other then return end
-                if variant == other then
-                    total = total + count
-                elseif not link or not slotLink then
-                    return
-                end
-            end
-        end
-    end
-    return total
 end
 
 local function mailStack(link, getSlot, itemID, ...)
     if not getSlot then return link end
     local _, slotItemID, _, count = getSlot(...)
     if link or ns.ItemID(ns.Readable(slotItemID)) == itemID then return link, ns.ItemID(ns.Readable(count)) end
+end
+
+local function slotStack(getLink, getInfo, countIndex, itemID, ...)
+    if not getLink then return end
+    local link = ns.MatchingLink(itemID, ns.Readable(getLink(...)))
+    if not link then return end
+    local count = getInfo and ns.ItemID(ns.Readable((select(countIndex, getInfo(...)))))
+    return link, count
+end
+
+local function recipeStack(getter, args, recipeID, slotID, itemID)
+    local ok, plan = pcall(C_TradeSkillUI.GetRecipeSchematic, recipeID, false,
+        ns.ItemID(ns.Readable(args[getter == "GetRecipeReagentItem" and 3 or 4])))
+    plan = ok and ns.ReadableTable(plan)
+    if not plan then return end
+    if getter == "GetRecipeResultItem" then
+        if ns.ItemID(ns.Readable(plan.outputItemID)) == itemID then
+            return nil, ns.ItemID(ns.Readable(plan.quantityMin))
+        end
+        return
+    end
+    if type(slotID) ~= "number" then return end
+    for _, slot in ipairs(ns.ReadableTable(plan.reagentSlotSchematics) or {}) do
+        slot = ns.ReadableTable(slot)
+        if slot and ns.Readable(slot.dataSlotIndex) == slotID then
+            for _, reagent in ipairs(ns.ReadableTable(slot.reagents) or {}) do
+                reagent = ns.ReadableTable(reagent)
+                if reagent and ns.ItemID(ns.Readable(reagent.itemID)) == itemID then
+                    return nil, ns.ItemID(ns.Readable(slot.quantityRequired))
+                end
+            end
+            return
+        end
+    end
 end
 
 local function hoveredTarget(tip, itemID)
@@ -76,9 +84,7 @@ local function hoveredTarget(tip, itemID)
     local getter = ns.Readable(info.getterName)
     local first, second = ns.Readable(args[1]), ns.Readable(args[2])
     if getter == "GetBagItem" and type(first) == "number" and ns.ItemID(second) then
-        local count, link = bagStack(first, second, itemID)
-        local inBags = first >= Enum.BagIndex.Backpack and first <= NUM_TOTAL_EQUIPPED_BAG_SLOTS
-        return ns.MatchingLink(itemID, link), count, inBags
+        return bagStack(first, second, itemID)
     elseif getter == "GetHyperlink" then
         return ns.MatchingLink(itemID, first)
     elseif getter == "GetInboxItem" and ns.ItemID(first) then
@@ -91,19 +97,42 @@ local function hoveredTarget(tip, itemID)
     elseif getter == "GetSendMailItem" and ns.ItemID(first) then
         return mailStack(ns.MatchingLink(itemID, ns.Readable(GetSendMailItemLink(first))),
             GetSendMailItem, itemID, first)
-    elseif getter == "GetInventoryItem" and first == "player" and ns.ItemID(second) then
-        if BankButtonIDToInvSlotID then
+    elseif getter == "GetInventoryItem" and type(first) == "string" and ns.ItemID(second) then
+        if first == "player" and BankButtonIDToInvSlotID then
             local bankFirst = BankButtonIDToInvSlotID(1)
             if type(bankFirst) == "number" and second >= bankFirst
                 and second < bankFirst + (NUM_BANKGENERIC_SLOTS or 28) then
                 local bankBag = Enum.BagIndex and Enum.BagIndex.Bank or -1
-                local count, link = bagStack(bankBag, second - bankFirst + 1, itemID)
-                return ns.MatchingLink(itemID, link), count, false
+                return bagStack(bankBag, second - bankFirst + 1, itemID)
             end
         end
-        if GetInventoryItemLink then
-            return ns.MatchingLink(itemID, ns.Readable(GetInventoryItemLink("player", second)))
-        end
+        return slotStack(GetInventoryItemLink, GetInventoryItemCount, 1, itemID, first, second)
+    elseif getter == "GetMerchantItem" and ns.ItemID(first) then
+        local link = ns.MatchingLink(itemID, ns.Readable(GetMerchantItemLink(first)))
+        if not link then return end
+        local merchant = ns.ReadableTable(C_MerchantFrame.GetItemInfo(first))
+        return link, merchant and ns.ItemID(ns.Readable(merchant.stackCount))
+    elseif getter == "GetBuybackItem" and ns.ItemID(first) then
+        return slotStack(GetBuybackItemLink, GetBuybackItemInfo, 4, itemID, first)
+    elseif (getter == "GetRecipeReagentItem" or getter == "GetRecipeResultItem") and ns.ItemID(first) then
+        return recipeStack(getter, args, first, second, itemID)
+    elseif getter == "GetGuildBankItem" and ns.ItemID(first) and ns.ItemID(second) then
+        return slotStack(GetGuildBankItemLink, GetGuildBankItemInfo, 2, itemID, first, second)
+    elseif getter == "GetLootItem" and ns.ItemID(first) then
+        return slotStack(GetLootSlotLink, GetLootSlotInfo, 3, itemID, first)
+    elseif getter == "GetLootRollItem" and ns.ItemID(first) then
+        return slotStack(GetLootRollItemLink, GetLootRollItemInfo, 3, itemID, first)
+    elseif getter == "GetQuestItem" and type(first) == "string" and ns.ItemID(second) then
+        return slotStack(GetQuestItemLink, GetQuestItemInfo, 3, itemID, first, second)
+    elseif getter == "GetQuestLogItem" and type(first) == "string" and ns.ItemID(second) then
+        local link = GetQuestLogItemLink and ns.MatchingLink(itemID, ns.Readable(GetQuestLogItemLink(first, second)))
+        if not link then return end
+        local getQuestInfo = first == "choice" and GetQuestLogChoiceInfo or GetQuestLogRewardInfo
+        return link, getQuestInfo and ns.ItemID(ns.Readable((select(3, getQuestInfo(second)))))
+    elseif getter == "GetTradePlayerItem" and ns.ItemID(first) then
+        return slotStack(GetTradePlayerItemLink, GetTradePlayerItemInfo, 3, itemID, first)
+    elseif getter == "GetTradeTargetItem" and ns.ItemID(first) then
+        return slotStack(GetTradeTargetItemLink, GetTradeTargetItemInfo, 3, itemID, first)
     end
 end
 
@@ -132,16 +161,16 @@ local function restoreSpacer(block)
     block.spacerPath, block.spacerSize, block.spacerFlags = nil, nil, nil
 end
 
-local function writeRow(tip, rows, index, label, value)
+local function writeRow(tip, rows, index, label, value, lr, lg, lb)
     local row = rows[index]
     if not row then
-        tip:AddDoubleLine(label, value, 1, 0.82, 0, 1, 1, 1)
+        tip:AddDoubleLine(label, value, lr, lg, lb, 1, 1, 1)
         local line = tip:NumLines()
         row = { left = tip:GetLeftLine(line), right = tip:GetRightLine(line) }
         rows[index] = row
     else
         row.left:SetText(label)
-        row.left:SetTextColor(1, 0.82, 0)
+        row.left:SetTextColor(lr, lg, lb)
         row.right:SetText(value)
         row.right:SetTextColor(1, 1, 1)
         row.left:Show()
@@ -163,74 +192,19 @@ local function classHex(class)
     end
 end
 
-local function sourceHeader(record)
-    local parts = { ns.SourceLabel(record.source) }
-    local short = ns.ShortName(record.player)
-    if short then
-        parts[#parts + 1] = string.format("|cff%s%s|r", classHex(record.class) or "ffffff", short)
+local function utf8Chars(text)
+    local chars = {}
+    for char in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        chars[#chars + 1] = char
     end
-    local age = ns.AgeBadge(record.date)
-    if age then parts[#parts + 1] = "|cff9e9e9e" .. age .. "|r" end
-    return table.concat(parts, " ")
+    return chars
 end
 
-local function showRecord(tip, block, allowExpand)
-    local record = ns.GetRecord(block.itemID)
-    if not record then return 0 end
-    local rows = block.rows
-    local cost = record.cost
-    local header = sourceHeader(record)
-    -- AddDoubleLine only appends at the bottom, so only the last block can expand.
-    if not allowExpand then
-        if #rows == 0 then return 0 end
-        writeRow(tip, rows, 1, header, money(cost))
-        return 1
+local function formatCostValue(source, player, color, amountText)
+    if player then
+        return string.format("|cff%s%s |r|cff%s%s|r %s", GRAY_HEX, source, color, player, amountText)
     end
-    if #rows == 0 and tip:NumLines() > 0 then
-        tip:AddLine(" ")
-        block.spacer = tip:GetLeftLine(tip:NumLines())
-    end
-    if not IsShiftKeyDown() then
-        writeRow(tip, rows, 1, header, money(cost))
-        return 1
-    end
-
-    local targetLink, stackCount, inPlayerBag = hoveredTarget(tip, block.itemID)
-    local link = block.itemLink or targetLink
-    if stackCount and block.itemLink and targetLink
-        and bagVariant(block.itemID, block.itemLink) ~= bagVariant(block.itemID, targetLink) then
-        stackCount, inPlayerBag = nil, false
-    end
-    local total = bagTotal(block.itemID, link)
-    local stack = stackCount and stackCount > 1 and stackCount or nil
-    local bags = total and total > 1 and total or nil
-    if inPlayerBag and stack and bags and stack == bags then
-        stack = nil
-    end
-
-    local count = 1
-    writeRow(tip, rows, count, header, money(cost))
-    if stack then
-        count = count + 1
-        writeRow(tip, rows, count, ns.CountLabel(ns.Text.stack, stack), money(cost * stack))
-    end
-    if bags then
-        count = count + 1
-        writeRow(tip, rows, count, ns.CountLabel(ns.Text.bags, bags), money(cost * bags))
-    end
-
-    local buyout = ns.AuctionPrice(block.itemID, link)
-    if not buyout then return count end
-
-    local function writeProfit(label, quantity)
-        local profit, mark = ns.SaleResult(buyout, cost, quantity)
-        count = count + 1
-        writeRow(tip, rows, count, label, ns.FormatProfitText(profit, cost * quantity, mark, money))
-    end
-    writeProfit(ns.Text.profit, 1)
-    if stack then writeProfit(ns.CountLabel(ns.Text.stack, stack), stack) end
-    if bags then writeProfit(ns.CountLabel(ns.Text.bags, bags), bags) end
-    return count
+    return string.format("|cff%s%s |r%s", GRAY_HEX, source, amountText)
 end
 
 local function hideRows(block, from)
@@ -244,27 +218,154 @@ local function hideRows(block, from)
     end
 end
 
-local function render(tip, block, allowExpand)
-    local count = showRecord(tip, block, allowExpand)
-    if block.spacer then
-        if count > 0 then
-            shrinkSpacer(block)
-            block.spacer:SetText(" ")
-            block.spacer:Show()
-        else
+local function prepareBlock(tip, block, allowExpand)
+    block.fit = nil
+    local record = ns.GetRecord(block.itemID)
+    local rows = block.rows
+    -- AddDoubleLine only appends at the bottom, so earlier blocks can only reuse existing rows.
+    if not record or (not allowExpand and #rows == 0) then
+        if block.spacer then
             restoreSpacer(block)
             block.spacer:SetText("")
             block.spacer:Hide()
         end
+        hideRows(block, 1)
+        return #rows > 0
     end
-    -- Rebuilding the tooltip can remove manually added auction or mail details.
+    if #rows == 0 and tip:NumLines() > 0 then
+        tip:AddLine(" ")
+        block.spacer = tip:GetLeftLine(tip:NumLines())
+    end
+    if block.spacer then
+        shrinkSpacer(block)
+        block.spacer:SetText(" ")
+        block.spacer:Show()
+    end
+
+    local shifted = IsShiftKeyDown()
+    local targetLink, stackCount
+    if shifted or not block.itemLink then
+        targetLink, stackCount = hoveredTarget(tip, block.itemID)
+    end
+    local link = block.itemLink or targetLink
+    if stackCount and block.itemLink and targetLink
+        and ns.VariantKey(block.itemID, block.itemLink) ~= ns.VariantKey(block.itemID, targetLink) then
+        stackCount = nil
+    end
+    local quantity = shifted and (stackCount or 1) or 1
+    local suffix = shifted and LIGHTBLUE_FONT_COLOR:WrapTextInColorCode(" x" .. quantity) or ""
+    local cost = record.cost
+    local source = ns.TooltipSource(record.source)
+    local age = ns.AgeBadge(record.date)
+    if age then source = source .. " " .. age end
+    local short = ns.ShortName(record.player)
+    local color = short and (classHex(record.class) or "ffffff")
+    local amountText = money(cost * quantity)
+    local costHeader = "LastCost" .. suffix
+    local fullRight = formatCostValue(source, short, color, amountText)
+
+    local row1 = writeRow(tip, rows, 1, costHeader, fullRight, 1, 0.82, 0)
+    local atBottom = tip:GetLeftLine(tip:NumLines()) == row1.left
+    local count = 1
+    local buyout = ns.AuctionPrice(block.itemID, link)
+    if buyout and (rows[2] or atBottom) then
+        local profit, mark = ns.SaleResult(buyout, cost, quantity)
+        writeRow(tip, rows, 2, ns.Text.tooltipProfit .. suffix,
+            ns.FormatProfitAmount(profit, mark, money), GRAY_CHANNEL, GRAY_CHANNEL, GRAY_CHANNEL)
+        count = 2
+    elseif not rows[2] and atBottom and ns.HasPrices() then
+        writeRow(tip, rows, 2, " ", " ", GRAY_CHANNEL, GRAY_CHANNEL, GRAY_CHANNEL)
+    end
+    -- Hide unused rows in place because rebuilding the tooltip drops lines added by mail or other addons.
     hideRows(block, count + 1)
-    if #block.rows > 0 then tip:Show() end
+
+    local chars = short and utf8Chars(short)
+    if chars and #chars > KEEP_NAME_CHARS then
+        block.fit = {
+            row = row1, label = costHeader, full = fullRight,
+            source = source, chars = chars, color = color, amount = amountText,
+        }
+    end
+    return true
+end
+
+local function fitName(tip, fit, baseWidth)
+    local row = fit.row
+    row.left:SetText(fit.label)
+    row.right:SetText(fit.full)
+    row.left:Show()
+    row.right:Show()
+    tip:Show()
+    local fullWidth = ns.Readable(tip:GetWidth())
+    if not baseWidth or baseWidth <= 0 or not fullWidth or fullWidth <= baseWidth + 0.5 then
+        return fullWidth
+    end
+    local minRight = formatCostValue(fit.source,
+        table.concat(fit.chars, "", 1, MIN_NAME_CHARS) .. "...", fit.color, fit.amount)
+    row.right:SetText(minRight)
+    tip:Show()
+    local minWidth = ns.Readable(tip:GetWidth())
+    if not minWidth or minWidth >= fullWidth - 0.5 then
+        row.right:SetText(fit.full)
+        tip:Show()
+        return fullWidth
+    end
+    if minWidth <= baseWidth + 0.5 and #fit.chars - 1 > MIN_NAME_CHARS then
+        local low, high = MIN_NAME_CHARS, #fit.chars - 1
+        while low < high do
+            local mid = math.floor((low + high + 1) / 2)
+            row.right:SetText(formatCostValue(fit.source,
+                table.concat(fit.chars, "", 1, mid) .. "...", fit.color, fit.amount))
+            tip:Show()
+            local width = ns.Readable(tip:GetWidth())
+            if width and width <= baseWidth + 0.5 and width < fullWidth - 0.5 then
+                low = mid
+            else
+                high = mid - 1
+            end
+        end
+        row.right:SetText(formatCostValue(fit.source,
+            table.concat(fit.chars, "", 1, low) .. "...", fit.color, fit.amount))
+        tip:Show()
+    end
+    return ns.Readable(tip:GetWidth())
+end
+
+local function renderBlocks(tip, blocks)
+    local shown, needsFit = false, false
+    for index, block in ipairs(blocks) do
+        if prepareBlock(tip, block, index == #blocks) then shown = true end
+        if block.fit then needsFit = true end
+    end
+    if not needsFit then
+        if shown then tip:Show() end
+        return
+    end
+    for _, block in ipairs(blocks) do
+        local fit = block.fit
+        if fit then
+            fit.row.left:SetText("")
+            fit.row.right:SetText("")
+            fit.row.left:Hide()
+            fit.row.right:Hide()
+        end
+    end
+    tip:Show()
+    local baseWidth = ns.Readable(tip:GetWidth())
+    for _, block in ipairs(blocks) do
+        local fit = block.fit
+        if fit then
+            local width = fitName(tip, fit, baseWidth)
+            if baseWidth and width and width > baseWidth then baseWidth = width end
+            block.fit = nil
+        end
+    end
 end
 
 local function hideBlocks(tip, state)
     local shown = false
     for _, block in ipairs(state.blocks) do
+        block.fit = nil
         if block.spacer then
             restoreSpacer(block)
             block.spacer:SetText("")
@@ -316,19 +417,15 @@ local function onItem(tip, data)
     local itemID, itemLink = displayedItem(tip, data)
     if not itemID then return end
     local blocks = state.blocks
-    for index, block in ipairs(blocks) do
+    for _, block in ipairs(blocks) do
         if block.itemID == itemID then
             block.itemLink = itemLink
-            render(tip, block, index == #blocks)
+            renderBlocks(tip, blocks)
             return
         end
     end
-    if #blocks > 0 then
-        render(tip, blocks[#blocks], false)
-    end
-    local block = { itemID = itemID, itemLink = itemLink, rows = {} }
-    blocks[#blocks + 1] = block
-    render(tip, block, true)
+    blocks[#blocks + 1] = { itemID = itemID, itemLink = itemLink, rows = {} }
+    renderBlocks(tip, blocks)
 end
 
 function ns.AttachTooltips()
@@ -353,11 +450,7 @@ function ns.RefreshTooltips()
                     end
                 end
             end
-            if valid then
-                for index, block in ipairs(blocks) do
-                    render(tip, block, index == #blocks)
-                end
-            end
+            if valid then renderBlocks(tip, blocks) end
         end
     end
 end

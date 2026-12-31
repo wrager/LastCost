@@ -1,6 +1,9 @@
 local _, ns = ...
 
 normalFont = { path = "Fonts\\FRIZQT__.TTF", size = 12, flags = "" }
+LIGHTBLUE_FONT_COLOR = {
+    WrapTextInColorCode = function(_, text) return "|cff88aaff" .. text .. "|r" end,
+}
 timerQueue = {}
 addonEvents = {}
 local addonFrame, addonOnEvent
@@ -152,8 +155,32 @@ function fireAddonEvent(event, ...)
     return true
 end
 
+local function tooltipTextWidth(value)
+    if type(value) ~= "string" then return 0 end
+    local plain = value:gsub("|cff%x%x%x%x%x%x", ""):gsub("|r", "")
+    local width = 0
+    for char in plain:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        width = width + (char == "." and 3 or char == "!" and 2 or 7)
+    end
+    return width
+end
+
 function createTooltip(data)
-    local tip = { lines = {}, hooks = {}, data = data, shown = true }
+    local tip = { lines = {}, hooks = {}, data = data, shown = true, width = 0 }
+    local function updateWidth(self)
+        local width = 0
+        for _, row in ipairs(self.lines) do
+            local left, right = row[1], row[2]
+            if left.shown then
+                local line = tooltipTextWidth(left.text)
+                if right and right.shown and type(right.text) == "string" and right.text ~= "" then
+                    line = line + 40 + tooltipTextWidth(right.text)
+                end
+                if line > 0 then width = math.max(width, 20 + line) end
+            end
+        end
+        self.width = width
+    end
     function tip:HookScript(event, callback)
         assert(not self.hooks[event])
         self.hooks[event] = callback
@@ -163,18 +190,24 @@ function createTooltip(data)
     function tip:GetRightLine(index) return self.lines[index][2] end
     function tip:IsForbidden() return self.forbidden end
     function tip:IsShown() return self.shown end
-    function tip:Show() self.shown = true end
+    function tip:GetWidth() return self.width end
+    function tip:Show()
+        self.shown = true
+        updateWidth(self)
+    end
     function tip:GetPrimaryTooltipData() return self.data end
     function tip:GetProcessingTooltipInfo() return self.processing end
     function tip:GetPrimaryTooltipInfo() return self.primaryInfo end
     function tip:AddLine(text)
         self.lines[#self.lines + 1] = { createRegion(nil, text) }
+        updateWidth(self)
     end
     function tip:AddDoubleLine(label, value, lr, lg, lb, r, g, b)
         local left, right = createRegion(nil, label), createRegion(nil, value)
         left:SetTextColor(lr, lg, lb)
         right:SetTextColor(r, g, b)
         self.lines[#self.lines + 1] = { left, right }
+        updateWidth(self)
     end
     return tip
 end
