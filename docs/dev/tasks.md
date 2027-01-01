@@ -1,10 +1,6 @@
 # Open tasks
 
-Completed milestones live in Git history. The full manual checklist in [CHECKS.md](CHECKS.md#in-game-checks-player-only) stays open as an ongoing in-game reference and does not block releasing `v0.1.1`.
-
-## Release `v0.1.1`
-
-- [ ] Complete the [v0.1.1 release checklist in CHECKS.md](CHECKS.md#release-checklist-v011) (archive verification, clean install and upgrade check, draft GitHub release and manual CurseForge submission after separate explicit approval).
+Completed milestones live in Git history, and [CHECKS.md](CHECKS.md#release-process) documents the ongoing GitHub Releases and CurseForge publishing flow. The full manual checklist in [CHECKS.md](CHECKS.md#in-game-checks-player-only) stays open as an in-game reference and does not block releases.
 
 ## Optional full in-game verification
 

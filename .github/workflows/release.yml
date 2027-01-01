@@ -1,0 +1,137 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published GitHub release tag (for example v0.2.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build and publish release
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      CF_PROJECT_ID: "1917369"
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/tags/${{ inputs.tag || github.event.release.tag_name }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Verify release tag and notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/check-version.mjs --tag "$TAG"
+          node scripts/check-language.mjs history HEAD
+          release=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body,isDraft,isPrerelease)
+          if [ "$(jq -r '.isDraft or .isPrerelease' <<<"$release")" != "false" ]; then
+            echo "Release $TAG must be published and not a pre-release." >&2
+            exit 1
+          fi
+          notes=$(jq -r '.body // ""' <<<"$release")
+          if [ -z "${notes//[[:space:]]/}" ]; then
+            echo "GitHub Release body is empty. Write player-facing release notes before publishing." >&2
+            exit 1
+          fi
+      - run: npm test
+      - run: npm run build
+      - name: Attach archive to GitHub Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            "dist/LastCost-${version}.zip" \
+            "dist/release.json"
+      - name: Upload archive and release notes to CurseForge
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$CF_API_TOKEN" ]; then
+            echo "CF_API_TOKEN secret is not configured." >&2
+            exit 1
+          fi
+          version="${TAG#v}"
+          zip_path="dist/LastCost-${version}.zip"
+          notes=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq '.body | gsub("\r\n"; "\n")')
+
+          curl -fsSL --retry 3 --retry-delay 5 \
+            -H "x-api-token: $CF_API_TOKEN" \
+            "https://wow.curseforge.com/api/game/wow/versions" \
+            -o /tmp/cf-versions.json
+
+          game_versions=$(node -e '
+            const fs = require("node:fs");
+            const api = JSON.parse(fs.readFileSync("/tmp/cf-versions.json", "utf8"));
+            const typeByPrefix = { "16": 88568, "11": 67408, "20": 73246, "50": 79434 };
+            const toc = fs.readFileSync("LastCost/LastCost.toc", "utf8");
+            const raw = toc.match(/^## Interface:\s*(.+)$/m)[1].split(",").map(s => Number(s.trim()));
+            const ids = raw.map(code => {
+              const major = Math.floor(code / 10000);
+              const minor = Math.floor((code % 10000) / 100);
+              const patch = code % 100;
+              const name = `${major}.${minor}.${patch}`;
+              const typeId = typeByPrefix[String(code).slice(0, -3)] ?? 517;
+              const pool = api.filter(v => v.gameVersionTypeID === typeId);
+              const exact = pool.find(v => v.name === name);
+              const best = exact ?? pool.sort((a, b) => b.id - a.id)[0];
+              if (!best) throw new Error("No CurseForge gameVersion for " + code);
+              return best.id;
+            });
+            process.stdout.write(JSON.stringify([...new Set(ids)]));
+          ')
+
+          metadata=$(jq -cn \
+            --arg name "LastCost ${version}" \
+            --arg notes "$notes" \
+            --argjson gv "$game_versions" \
+            '{
+              displayName: $name,
+              gameVersions: $gv,
+              releaseType: "release",
+              changelog: $notes,
+              changelogType: "markdown",
+              relations: {
+                projects: [
+                  { slug: "auctionator", type: "optionalDependency" },
+                  { slug: "tradeskill-master", type: "optionalDependency" }
+                ]
+              }
+            }')
+
+          # POST /upload-file is not idempotent; do not retry automatically or HTTP 524 can create duplicate files.
+          status=$(curl -sS -o /tmp/cf-response.json -w "%{http_code}" \
+            -H "x-api-token: $CF_API_TOKEN" \
+            --form-string "metadata=$metadata" \
+            -F "file=@${zip_path}" \
+            "https://wow.curseforge.com/api/projects/${CF_PROJECT_ID}/upload-file")
+          cat /tmp/cf-response.json
+          echo ""
+          if [ "$status" != "200" ]; then
+            echo "CurseForge upload failed with HTTP $status." >&2
+            exit 1
+          fi
