@@ -3,9 +3,11 @@ name: Repository language
 on:
   push:
   pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   language:
@@ -23,6 +25,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Check pull request readiness
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-pr-readiness.mjs
       - run: npm ci --ignore-scripts
       - name: Check branch and history
         shell: bash
