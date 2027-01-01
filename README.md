@@ -22,4 +22,6 @@ If both pricing addons are enabled, Options > AddOns > LastCost sets which one i
 - Free, currency, or barter items, buybacks, bids below buyout, cancelled crafts, and crafts missing a reagent price do not overwrite a saved cost.
 - Profit subtracts item cost and the 5% faction auction fee (rounded up once per sale), excluding deposits and postage. Neutral auction houses charge 15%, while LastCost always assumes 5%.
 
+![Addon CPU and memory usage](docs/images/performance.png)
+
 Install via CurseForge or copy `LastCost` into `_forever_\Interface\AddOns`. Uses your WoW client language (English, Russian, German, French, Italian, Spanish, Portuguese, Korean, Simplified and Traditional Chinese).
