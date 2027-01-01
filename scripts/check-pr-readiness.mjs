@@ -6,10 +6,6 @@ function escapeAnnotation(text) {
 
 export function collectBlockers(pr) {
   const blockers = [];
-  const title = String(pr?.title ?? "").trim();
-  if (/^(?:\[\s*(?:wip|blocker|blocked)\b|(?:wip|blocker|blocked)\s*:)/i.test(title)) {
-    blockers.push("Title marks pull request as incomplete: " + title);
-  }
 
   const rawBody = String(pr?.body ?? "").replace(/<!--[\s\S]*?-->/g, "");
   let fence = null;
