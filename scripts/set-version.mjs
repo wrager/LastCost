@@ -1,8 +1,16 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { bumpVersion, computeExpectedVersion, latestReleaseVersion } from "./check-version.mjs";
 
-const next = process.argv[2];
-if (process.argv.length !== 3 || !/^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/.test(next ?? "")) {
-  console.error("Usage: npm run version:set -- X.Y.Z");
+const arg = process.argv[2];
+let next = arg;
+if (process.argv.length === 2) {
+  next = computeExpectedVersion();
+} else if (process.argv.length === 3 && ["patch", "minor", "major"].includes(arg)) {
+  const base = latestReleaseVersion();
+  if (!base) throw new Error("No merged release tag found; pass an explicit X.Y.Z version.");
+  next = bumpVersion(base, arg);
+} else if (process.argv.length !== 3 || !/^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/.test(arg ?? "")) {
+  console.error("Usage: npm run version:set [-- X.Y.Z | patch | minor | major]");
   process.exit(1);
 }
 
