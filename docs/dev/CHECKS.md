@@ -27,28 +27,25 @@ Target environment: WoW Forever 1.60.1.71542 (`Interface: 16001`), Auctionator 3
   - Verify `LastCost:` source labels (lowercase after `LastCost: `, except capitalized nouns in `deDE`, keeping `hergestellt` lowercase), unit cost and colored total profit `amount (percent%)` across gear and commodities (`1`, `2`, `20+` and **Max**) in **Blizzard Sell** and **Auctionator Selling**: 14 Bronze Bars at 2s 48c -> 3s 14c show `+7s 4c (+20.3%)` in `esMX` vs `+7s 4c (+20,3%)` in `esES`, empty or zero inputs hide profit, and a neutral AH shows the 5% estimate without posting. Confirm buyout edits leave **Selling** bag markers unchanged and auction listings (**Cancelling** and public price lists) stay unmarked.
   - Check `ruRU`, `deDE`, `frFR`, `esES`, `koKR` and `zhCN` with large gold amounts (`10,000g+`) and `1000+` stacks so coupled `12pt` columns stay clear of **Available** in Blizzard **Sell** and raised `10pt` columns keep clean spacing beside **Refresh** and above **Deposit** in Auctionator **Selling**.
 
-Smoke check recorded on 2026-12-30 on WoW Forever 1.60.1.71542 (`Interface: 16001`) with Auctionator 361 in `enUS` (commits `fe53800` and `4171451`): verified craft cost display, compact and **Shift** item tooltips with live market profit, **Blizzard Sell** and **Auctionator Selling** headers and bag markers, and all four `README.md` screenshots. The full manual checklist above remains open as an ongoing reference and does not block `v0.1.1`.
+Smoke check recorded on 2026-12-30 on WoW Forever 1.60.1.71542 (`Interface: 16001`) with Auctionator 361 in `enUS` (commits `fe53800` and `4171451`): verified craft cost display, compact and **Shift** item tooltips with live market profit, **Blizzard Sell** and **Auctionator Selling** headers and bag markers, and all four `README.md` screenshots. The full manual checklist above remains open as an ongoing reference and does not block releases.
 
 ## Automated checks
 
-Requires a full Git clone and Node.js 22.2.0 or newer. Without `WOW_ADDONS_DIR`, `npm test` syntax-checks all Lua files and skips executing `installed` and `tsm-installed`. Always use the archive produced by a successful build run:
+Requires a full Git clone and Node.js 22.2.0 or newer. Set `WOW_ADDONS_DIR` once in your Windows user environment (`[Environment]::SetEnvironmentVariable('WOW_ADDONS_DIR', 'D:\games\World of Warcraft\_forever_\Interface\AddOns', 'User')`) so `npm test` always runs `installed` and `tsm-installed` against local `Auctionator` and `TradeSkillMaster`; without it, `npm test` syntax-checks all Lua files and skips those two suites:
 
 ```powershell
 npm ci --ignore-scripts
 npm run hooks:install
 npm run check:language -- branch (git branch --show-current)
 npm run check:language -- history HEAD
-$env:WOW_ADDONS_DIR = 'D:\games\World of Warcraft\_forever_\Interface\AddOns'
 npm test
-npm run build:release
+npm run build
 ```
 
-## Release checklist (`v0.1.1`)
+## Release process
 
-- [ ] Complete a player smoke check on the `0.1.1` release candidate and run `npm run build:release` with `WOW_ADDONS_DIR` set on that commit before tagging so both `installed` and `tsm-installed` pass (`.githooks/pre-push` re-runs them when pushing a release tag).
-- [ ] Match `0.1.1` across `package.json`, `package-lock.json` and `LastCost/LastCost.toc`, verify the `dist/LastCost-0.1.1.zip` SHA-256 checksum, and prepare a draft GitHub release for `v0.1.1` with concise player-facing English release notes and `dist/LastCost-0.1.1.zip`.
-- [ ] Verify a clean install and an upgrade preserving `LastCostDB`. On CurseForge (`authors.curseforge.com`), upload the four screenshots to the **Images** tab, switch the project description editor to **Markdown**, strip the `# <img ...> LastCost` heading line from `README.md` and replace relative `docs/images/*.png` links with their uploaded CurseForge media URLs (`media.forgecdn.net`).
-- [ ] Have the author review the final CurseForge avatar (`docs/images/icon.png`), Markdown description, **Images** gallery, release notes and `dist/LastCost-0.1.1.zip` archive (`LastCost/LICENSE` included), plus manual upload settings for game version `1.60.1` and optional dependencies (`Auctionator`, `TradeSkillMaster`).
-- [ ] Obtain separate explicit approval before uploading and submitting `dist/LastCost-0.1.1.zip` on CurseForge.
+- In the first PR touching `LastCost/` after a release tag, bump the addon version across `package.json`, `package-lock.json` and `LastCost/LastCost.toc` with `npm run version:set -- X.Y.Z`. Before publishing, confirm `npm test` passes with `WOW_ADDONS_DIR` set and run an in-game smoke check in WoW Forever (including clean install or upgrade preserving `LastCostDB`).
+- On GitHub (**Releases > Draft a new release**), create tag `vX.Y.Z` on `main` with title `LastCost X.Y.Z` and concise player-facing English Markdown notes (do not use **Generate release notes** or attach local files), then click **Publish release**. [release.yml](../../.github/workflows/release.yml) verifies that the tag matches `package.json` and `LastCost.toc` and that the release body is non-empty, runs `npm test` and `npm run build`, attaches `LastCost-X.Y.Z.zip` and `release.json` to the GitHub Release, and uploads the same archive and Markdown notes to CurseForge using the `CF_API_TOKEN` repository secret (`gameVersionTypeID = 88568` mapped from `## Interface:`, with optional dependencies `auctionator` and `tradeskill-master`). If the CurseForge request fails on a network timeout, check `authors.curseforge.com` to confirm no file entered moderation before re-running the failed job or triggering `release.yml` via **Run workflow** for `vX.Y.Z`.
+- CurseForge has no API for project descriptions or gallery images. Whenever `README.md` or `docs/images/*.png` change, upload updated screenshots to the **Images** tab on `authors.curseforge.com`, switch the project description editor to **Markdown**, omit the `# <img ...> LastCost` heading line from `README.md` and replace relative `docs/images/*.png` paths with their `media.forgecdn.net` URLs.
 
 🤖 Generated with Gemini 4 Carbon (High)

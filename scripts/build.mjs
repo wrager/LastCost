@@ -69,3 +69,25 @@ mkdirSync("dist", { recursive: true });
 const output = "dist/" + addon + "-" + version + ".zip";
 writeFileSync(output, zip);
 console.log("SHA256", sha256(zip), output);
+
+const flavorByPrefix = {
+  "16": "forever", "11": "classic", "20": "bcc",
+  "30": "wrath", "38": "titan", "40": "cata", "50": "mists",
+};
+const interfaces = readFileSync(join(addon, addon + ".toc"), "utf8")
+  .match(/^## Interface:\s*(.+)$/m)[1]
+  .split(",")
+  .map(value => Number(value.trim()));
+
+writeFileSync("dist/release.json", JSON.stringify({
+  releases: [{
+    name: addon,
+    version: "v" + version,
+    filename: addon + "-" + version + ".zip",
+    nolib: false,
+    metadata: interfaces.map(id => ({
+      flavor: flavorByPrefix[String(id).slice(0, -3)] ?? "mainline",
+      interface: id,
+    })),
+  }],
+}, null, 2) + "\n");

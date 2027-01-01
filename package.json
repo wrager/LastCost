@@ -3,7 +3,9 @@
   "version": "0.1.1",
   "private": true,
   "license": "MIT",
-  "engines": { "node": ">=22.2.0" },
+  "engines": {
+    "node": ">=22.2.0"
+  },
   "scripts": {
     "test": "node scripts/check-version.mjs --metadata && node scripts/check-language.mjs worktree && node scripts/test.mjs",
     "test:lua": "node scripts/test.mjs",
@@ -11,6 +13,7 @@
     "hooks:install": "git config --local core.hooksPath .githooks",
     "check:language": "node scripts/check-language.mjs",
     "check:version": "node scripts/check-version.mjs",
+    "version:set": "node scripts/set-version.mjs",
     "release:check": "node scripts/test.mjs installed tsm-installed",
     "build:release": "npm run release:check && npm run build",
     "build": "node scripts/check-language.mjs worktree && node scripts/check-version.mjs && node scripts/build.mjs"
