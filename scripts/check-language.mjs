@@ -6,7 +6,7 @@ import { checkSnapshot, checkText } from "./language-policy.mjs";
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const objectId = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const commitHeader = /^([0-9a-f]{40}|[0-9a-f]{64})(?: \(from (?:[0-9a-f]{40}|[0-9a-f]{64})\))?$/;
-const verifiedBaseline = "e0e68ea3f8bd8423cea64def8c527ff9f36bfa6a";
+const verifiedBaseline = "887fc9e8a0213bc492e0ca7e33a2d2bd930bdd18";
 const gitEnv = { ...process.env, GIT_NO_LAZY_FETCH: "1" };
 const objectCache = new Map();
 
