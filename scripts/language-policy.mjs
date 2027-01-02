@@ -81,6 +81,11 @@ export function checkSnapshot(files) {
         if (bytes.length < 33 || !bytes.subarray(0, 16).equals(Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"))) {
           throw new Error("Expected a PNG signature and IHDR chunk");
         }
+        const width = bytes.readUInt32BE(16);
+        const height = bytes.readUInt32BE(20);
+        if (width < 1 || width > 850 || height < 1) {
+          throw new Error("Expected PNG width 1..850px for CurseForge description uploads (found " + width + "x" + height + ")");
+        }
         continue;
       }
       let text = utf8.decode(bytes);

@@ -1,12 +1,12 @@
 # <img src="docs/images/icon.png" width="32" height="32" align="absmiddle" alt=""> LastCost
 
-LastCost remembers what each item last cost you or your alts to craft or buy in WoW Forever 1.60.1 and shows your profit or loss after the 5% auction cut - in item tooltips, on Auctionator Selling bag icons, and in sale forms.
+Auction addons price recipes from today's market and undercut current listings even when prices drop below what you paid. LastCost remembers what each item actually cost you or your alts to craft or buy in WoW Forever 1.60.1 - with no groups or setup - so you see your real profit or loss after the 5% auction cut before you post.
+
+![Auctionator Selling tab](docs/images/auctionator-selling.png)
 
 ![Item tooltip](docs/images/tooltip.png) ![Item tooltip with Shift held](docs/images/tooltip-shift.png)
 
 ![Blizzard Sell tab](docs/images/blizzard-sell.png)
-
-![Auctionator Selling tab](docs/images/auctionator-selling.png)
 
 Works standalone for gold-only vendor purchases, auction buyouts, saved costs in item tooltips, and profit on Blizzard's Sell tab.
 
