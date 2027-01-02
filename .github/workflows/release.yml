@@ -46,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/check-version.mjs --tag "$TAG"
-          node scripts/check-language.mjs history HEAD
+          node scripts/check-policy.mjs history HEAD
           release=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body,isDraft,isPrerelease)
           if [ "$(jq -r '.isDraft or .isPrerelease' <<<"$release")" != "false" ]; then
             echo "Release $TAG must be published and not a pre-release." >&2

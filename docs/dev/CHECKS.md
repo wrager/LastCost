@@ -36,8 +36,8 @@ Requires a full Git clone and Node.js 22.2.0 or newer. Set `WOW_ADDONS_DIR` once
 ```powershell
 npm ci --ignore-scripts
 npm run hooks:install
-npm run check:language -- branch (git branch --show-current)
-npm run check:language -- history HEAD
+npm run check:policy -- branch (git branch --show-current)
+npm run check:policy -- history HEAD
 npm test
 npm run build
 ```

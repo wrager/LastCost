@@ -1,2 +1,2 @@
 #!/bin/sh
-node scripts/check-language.mjs message "$1" && exec node scripts/check-version.mjs --staged --message "$1"
+node scripts/check-policy.mjs message "$1" && exec node scripts/check-version.mjs --staged --message "$1"

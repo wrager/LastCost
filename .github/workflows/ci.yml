@@ -1,4 +1,4 @@
-name: Repository language
+name: CI
 
 on:
   push:
@@ -10,8 +10,8 @@ permissions:
   pull-requests: read
 
 jobs:
-  language:
-    name: LastCost language
+  ci:
+    name: LastCost CI
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -35,8 +35,8 @@ jobs:
         shell: bash
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          node scripts/check-language.mjs branch "$BRANCH"
-          node scripts/check-language.mjs history "$GITHUB_SHA"
+          node scripts/check-policy.mjs branch "$BRANCH"
+          node scripts/check-policy.mjs history "$GITHUB_SHA"
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             node scripts/check-version.mjs --title "$PR_TITLE"
           elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
