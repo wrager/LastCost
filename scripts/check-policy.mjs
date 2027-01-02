@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkSnapshot, checkText } from "./language-policy.mjs";
+import { checkSnapshot, checkText } from "./repo-policy.mjs";
 
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const objectId = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -205,13 +205,13 @@ function main([mode, arg, extra]) {
     if (mode === "pre-push" && arg === undefined) return checkPush();
     if (mode === "staged" && arg === undefined) return withContext("index", checkStaged, " ");
   }
-  throw new Error("Usage: check-language.mjs worktree | staged | message <file> | branch <name> | pre-push | history [ref]");
+  throw new Error("Usage: check-policy.mjs worktree | staged | message <file> | branch <name> | pre-push | history [ref]");
 }
 
 try {
   main(process.argv.slice(2));
 } catch (error) {
   const safe = error.message.replace(/[^\x20-\x7e]/gu, char => "\\u{" + char.codePointAt(0).toString(16) + "}");
-  console.error("Language check failed:", safe);
+  console.error("Policy check failed:", safe);
   process.exitCode = 1;
 }

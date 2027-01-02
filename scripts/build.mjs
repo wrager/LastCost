@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { unzipSync, zipSync } from "fflate";
-import { checkIcon } from "./language-policy.mjs";
+import { checkIcon } from "./repo-policy.mjs";
 import { parseToc } from "./toc.mjs";
 
 const addon = "LastCost";
